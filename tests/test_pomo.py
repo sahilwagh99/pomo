@@ -80,6 +80,93 @@ class PomoTests(unittest.TestCase):
 
 
 
+class AliveTests(unittest.TestCase):
+    def setUp(self):
+        self.pomo = Pomo(random.Random(1))
+        self.pomo._next_fidget = 999  # no fidgets unless a test wants one
+
+    def test_where_you_poke_him_matters(self):
+        self.assertEqual(self.pomo.poke((0.0, 0.25)), "giggle")  # the belly is ticklish
+        run(self.pomo, POKE_WINDOW + 0.5)
+        self.assertEqual(self.pomo.poke((0.0, -0.3)), "ouch")    # a bonk on the head
+        run(self.pomo, POKE_WINDOW + 0.5)
+        self.assertEqual(self.pomo.poke((0.05, 0.0)), "boop")    # the middle: surprised...
+        run(self.pomo, 0.4)
+        self.assertEqual(self.pomo.face, "happy")                # ...then pleased
+        run(self.pomo, POKE_WINDOW)
+        self.pomo.poke((0.45, 0.0))                              # the right side tips him to the left
+        run(self.pomo, 0.1)
+        self.assertLess(self.pomo.lean.x, -2.0)
+        run(self.pomo, 3.0)
+        self.assertLess(abs(self.pomo.lean.x - self.pomo.lean.rest), 0.4)
+
+    def test_quick_pokes_still_escalate_wherever_they_land(self):
+        faces = []
+        for _ in range(6):
+            faces.append(self.pomo.poke((0.0, 0.25)))
+            run(self.pomo, 0.1)
+        self.assertEqual(faces[2:5], ["grumpy"] * 3)
+        self.assertEqual(faces[5], "dizzy")
+
+    def test_a_stretch_goes_up_then_settles(self):
+        self.pomo.stretch()
+        self.assertEqual(self.pomo.face, "stretch")
+        run(self.pomo, 0.8)
+        sx, sy = self.pomo._scale()
+        self.assertGreater(sy, 1.1)
+        self.assertLess(sx, 0.95)
+        self.assertFalse(self.pomo.is_calm())
+        run(self.pomo, 1.3)
+        self.assertEqual(self.pomo.stretch_amount(), 0.0)
+        self.assertEqual(self.pomo.face, "happy")
+        run(self.pomo, 2.0)
+        self.assertIsNone(self.pomo.reaction)
+
+    def test_he_stretches_when_a_break_starts_and_yawns_when_he_dozes(self):
+        self.pomo.set_mood("focus")
+        run(self.pomo, 2.0)
+        self.pomo.set_mood("break")
+        run(self.pomo, 3.4)
+        self.assertEqual(self.pomo.face, "stretch")
+        run(self.pomo, 4.0)
+        self.pomo.set_mood("sleepy")
+        run(self.pomo, 0.3)
+        self.assertEqual(self.pomo.face, "yawn")
+
+    def test_a_far_cursor_gets_glances_a_near_one_gets_watched(self):
+        far = (40.0, 0.0)
+        seen = []
+        for i in range(300):  # 10 seconds of a cursor moving far to the right
+            self.pomo.update(1 / 30, (far[0] + (i % 2) * 0.5, 0.0))
+            seen.append(self.pomo.ex > 0.5)
+        self.assertTrue(any(seen))         # he glances at it...
+        self.assertFalse(all(seen[60:]))   # ...but doesn't stare
+        near = [(3.0 + (i % 2) * 0.1, 0.0) for i in range(60)]
+        for cursor in near:
+            self.pomo.update(1 / 30, cursor)
+        self.assertGreater(self.pomo.ex, 0.9)
+
+    def test_he_leans_toward_what_he_looks_at(self):
+        run(self.pomo, 2.0, cursor=(3.0, 0.0))
+        self.assertGreater(self.pomo.lean.x, 1.0)
+
+    def test_a_resting_cursor_gets_a_slow_blink(self):
+        run(self.pomo, 0.1, cursor=(0.2, 0.0))
+        self.pomo._next_blink = 999
+        run(self.pomo, 1.4, cursor=(0.2, 0.0))
+        self.assertGreater(self.pomo._blink_len, 0.3)
+        self.assertGreater(self.pomo.blink, 0.0)
+
+    def test_breathing_alone_is_still_calm(self):
+        self.pomo._next_blink = 999
+        run(self.pomo, 2.0)
+        calm = []
+        for _ in range(300):
+            self.pomo.update(1 / 30)
+            calm.append(self.pomo.is_calm())
+        self.assertGreater(sum(calm) / len(calm), 0.9)  # the slow sway and breath don't need a fast frame rate
+
+
 class WardrobeAndThemeTests(unittest.TestCase):
     def test_every_outfit_and_mood_paints(self):
         from PySide6.QtCore import QPointF

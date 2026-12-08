@@ -102,7 +102,7 @@
     <section id="inside" data-title="What's inside">
       <h2>What's inside</h2>
       <ul class="inside">
-        <li><b>Pomo, your focus buddy</b>A soft matcha mochi who lives on your timer, follows your cursor and reacts to everything.</li>
+        <li><b>Pomo, your focus buddy</b>A soft matcha mochi who lives on your timer, watches your cursor, breathes, stretches and reacts to everything.</li>
         <li><b>Two timer styles</b>A slim island at the top of the screen (the default), or a round orb you can drag anywhere.</li>
         <li><b>Buttons right on the timer</b>Ask Pomo, the dashboard, notes, sticky notes, the timer style and settings, no right-click needed.</li>
         <li><b>Editable time</b>Double-click the time and type <code>30</code>, <code>45:00</code> or <code>1:30:00</code>, or scroll over it.</li>
@@ -123,7 +123,7 @@
         <li><b>Global shortcuts</b>Start, pause, skip, park a thought, play music or talk to Pomo from any app.</li>
         <li><b>Twelve themes, twenty-one outfits</b>Pick your colors and dress Pomo up, or let Pomo dress for what you're doing.</li>
         <li><b>Answer your coding agent</b>See its exact message, answer Claude's questions, approve requests, and reply.</li>
-        <li><b>Things to play with</b>Pet Pomo, feed treats, and play Petal Catch, Mochi Stack or Memory Match.</li>
+        <li><b>Things to play with</b>Pet Pomo, feed treats, and play Petal Catch, Mochi Stack, Memory Match or Typing Race.</li>
         <li><b>Music controls</b>See what's playing on Spotify, YouTube or any player, and control it from Pomo.</li>
         <li><b>Dashboard</b>KPIs, charts, quests and badges, your room, agent activity, a session log and CSV export.</li>
         <li><b>Keeps an eye on your agents</b>Claude Code, Codex CLI and Gemini CLI: working, done, or needs you.</li>
@@ -167,14 +167,16 @@
       <h2>Meet Pomo</h2>
       <p>Pomo is a soft matcha mochi with a sakura blossom who sits on your timer and keeps you company.</p>
       <ul class="dots">
-        <li>Pomo's eyes follow your cursor, and Pomo blinks and breathes.</li>
+        <li>Pomo watches your cursor when it's near, turning his face and leaning toward it, and glances at it now and then when it's far away. Rest your cursor on him and he gives you a slow, trusting blink.</li>
+        <li>Pomo breathes (in a little quicker, out slower), blinks, and now and then sighs, wiggles or has a big stretch and a yawn. He stretches when a break starts and when he wakes up, and yawns before he dozes off.</li>
         <li>Pomo looks determined while you focus, relaxes with happy closed eyes on breaks, and sometimes does a little dance.</li>
         <li>Pomo bounces when the next session is ready and jumps for joy when you finish one. Reach your daily goal and there's confetti.</li>
         <li>Leave the timer idle for a few minutes and Pomo dozes off.</li>
-        <li>Poke Pomo: once is fine, a few times gets you a grumpy face, and keep going for a dizzy one.</li>
+        <li>Poke Pomo, and where you poke matters: a boop in the middle surprises him, his belly is ticklish, a bonk on the head squashes him, and a poke on the side tips him over. A few pokes in a row get you a grumpy face; keep going for a dizzy one.</li>
         <li>While your coding agents work, a thought bubble appears over Pomo's head. When one needs you, it turns into a "!".</li>
       </ul>
       <figure class="shot"><img src="pomo.png" alt="Pomo's moods" width="1080" height="428" loading="lazy"></figure>
+      <figure class="shot"><img src="pomo_alive.png" alt="Pomo watching your cursor, a big stretch, a sleepy yawn, a sigh, a boop, tickled, poked on the side, and a bonk on the head" width="2112" height="340" loading="lazy"></figure>
       <p>Don't want a buddy? Turn off <i>Show Pomo</i> in <i>Settings &gt; Appearance</i>.</p>
       <h3>Play with Pomo</h3>
       <ul class="dots">
@@ -186,11 +188,13 @@
             <li><b>Petal Catch:</b> a 30-second round. Move Pomo with your mouse or the arrow keys to catch falling sakura petals. Golden petals are worth 3.</li>
             <li><b>Mochi Stack:</b> click (or press Space) to drop the gliding mochi onto the tower. Land it close and the tower grows; a dead-center drop is worth 2. Each one glides a little faster.</li>
             <li><b>Memory Match:</b> sixteen cards, eight of Pomo's outfits in pairs. Clear the board in as few moves as you can.</li>
+            <li><b>Typing Race:</b> practice for typing and English. Type two or three everyday English sentences (or a run of useful words: <kbd>Tab</kbd> switches) as fast and as right as you can, while Pomo runs a track against a ghost at your best pace. The clock starts with your first key; speed counts only the letters you got right, and accuracy counts every key, fixed typos included. A typo stays in its own word. After each race you see the words to practice, and how your last 10 races compare with the 10 before.</li>
           </ul>
         </li>
       </ul>
       <figure class="shot"><img src="games.png" alt="The games picker, Mochi Stack and Memory Match" width="1404" height="612" loading="lazy"></figure>
       <figure class="shot medium"><img src="game.png" alt="Petal Catch: the start screen, and a round in progress" width="948" height="576" loading="lazy"></figure>
+      <figure class="shot"><img src="typing_race.png" alt="Typing Race: the games picker with four games, a race with two typos marked in red, and the results with the words to practice and a trend of recent races" width="1292" height="600" loading="lazy"></figure>
     </section>
 
     <section id="music" data-title="Music and sounds">
@@ -614,6 +618,7 @@ pomodoro/pomo.py            Pomo: drawing, moods, outfits and animation (all in 
 pomodoro/game.py            the games window and Petal Catch
 pomodoro/stack.py           Mochi Stack
 pomodoro/memory.py          Memory Match
+pomodoro/typerace.py        Typing Race
 pomodoro/toast.py           pop-up cards (session alerts, welcome, agent approvals)
 pomodoro/agents.py          live coding-agent sessions and approvals, over a local named pipe
 pomodoro/hook.py            the hook client the agents run

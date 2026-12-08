@@ -268,6 +268,10 @@ class Settings:
     # Mini games
     stack_best: int = 0      # Mochi Stack: the tallest tower
     memory_best: int = 0     # Memory Match: fewest moves (0 = not played yet)
+    typing_best: int = 0     # Typing Race: best words per minute on sentences
+    typing_best_words: int = 0  # and on single words
+    typing_mode: str = "sentences"  # the last mode you raced: sentences or words
+    typing_runs: list[dict] = field(default_factory=list)  # {"at", "mode", "wpm", "acc"}, the last 200
 
     # General
     start_with_windows: bool = False
@@ -398,6 +402,12 @@ class Settings:
         self.room_seen = [k for k in self.room_seen if isinstance(k, str)]
         self.stack_best = max(0, int(self.stack_best))
         self.memory_best = max(0, int(self.memory_best))
+        self.typing_best = max(0, int(self.typing_best))
+        self.typing_best_words = max(0, int(self.typing_best_words))
+        if self.typing_mode not in ("sentences", "words"):
+            self.typing_mode = "sentences"
+        self.typing_runs = [r for r in self.typing_runs if isinstance(r, dict) and r.get("mode") in ("sentences", "words")
+                            and isinstance(r.get("wpm"), int) and isinstance(r.get("acc"), int)][-200:]
         if self.ai_provider not in PROVIDERS:
             self.ai_provider = "anthropic"
         if not self.ai_model.strip():  # any model id may be typed in; just not an empty one
