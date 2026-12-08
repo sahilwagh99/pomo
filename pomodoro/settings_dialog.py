@@ -239,7 +239,7 @@ class SettingsDialog(QDialog):
         form.addRow("Study log", self.log_prompt)
         self.learn_loop = QCheckBox("A curious question before a step, Teach Pomo after it, review cards")
         self.study_with_pomo = QCheckBox("Study with Pomo: he reads his own book while you focus")
-        self.focus_wallpaper = QCheckBox("Focus wallpaper: today's step on my desktop while I focus")
+        self.focus_wallpaper = QCheckBox("Focus wallpaper: a calm landscape on my desktop while I focus")
         self.ladder_on = QCheckBox("Focus ladder: sessions grow as you finish them")
         self.ladder_min = _spin(5, 120, " min")
         self.ladder_goal = _spin(10, 120, " min")

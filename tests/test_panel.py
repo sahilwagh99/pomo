@@ -18,6 +18,13 @@ from pomodoro.storage import SessionRecord
 from pomodoro.theme import theme_for
 
 
+def wait_until(done, timeout_ms: int = 2000) -> None:
+    """Let Qt run until done() is true (an animation finishing on a busy PC can take a while)."""
+    end = time.monotonic() + timeout_ms / 1000
+    while not done() and time.monotonic() < end:
+        QTest.qWait(20)
+
+
 class Ctrl:
     def __init__(self):
         self.theme = theme_for("light")
@@ -71,7 +78,7 @@ class PanelTests(unittest.TestCase):
         self.panel.show_page("home")
         self.assertEqual(self.ctrl.settings.panel_tab, "home")
         QTest.keyClick(self.panel, Qt.Key_Escape)
-        QTest.qWait(panel.SHRINK_MS + 150)  # it tucks back into the timer first
+        wait_until(lambda: not self.panel.isVisible())  # it tucks back into the timer first
         self.assertFalse(self.panel.isVisible())
 
     def test_grows_out_of_the_timer(self):
@@ -106,7 +113,7 @@ class PanelTests(unittest.TestCase):
             self.panel._check_pointer()
             self.panel._outside_since = time.monotonic() - 5
             self.panel._check_pointer()
-        QTest.qWait(panel.SHRINK_MS + 150)
+        wait_until(lambda: not self.panel.isVisible())
         self.assertFalse(self.panel.isVisible())
 
     def test_beside_the_orb_it_stays_on_screen(self):

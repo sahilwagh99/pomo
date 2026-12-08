@@ -212,8 +212,7 @@ class WallpaperTests(unittest.TestCase):
         self.assertEqual(Path(fake.walls["A"]).read_bytes(), b"picture bytes")
 
     def test_the_picture(self):
-        image = render(theme_for("dark"), "Clean messy data, then group it by month and write down what you found",
-                       "Pandas  ·  Data analyst", QSize(1280, 720))
+        image = render(theme_for("dark"), QSize(1280, 720))
         self.assertEqual((image.width(), image.height()), (1280, 720))
         self.assertNotEqual(image.pixelColor(640, 360), image.pixelColor(10, 10))
 
