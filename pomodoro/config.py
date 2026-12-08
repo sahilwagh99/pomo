@@ -99,7 +99,8 @@ class Settings:
     sessions_before_long: int = 4
     daily_goal: int = 8
     auto_start_breaks: bool = True
-    auto_start_focus: bool = False
+    auto_start_focus: bool = True   # the timer flows on: the card tells you, it doesn't wait for you
+    flow_set: bool = False          # 1.12 turned auto-start on for focus too, once, for copies from before
 
     # Alerts
     desktop_notifications: bool = True
@@ -307,6 +308,9 @@ class Settings:
         for f in fields(cls):
             if f.name in raw and _compatible(getattr(settings, f.name), raw[f.name]):
                 setattr(settings, f.name, raw[f.name])
+        if not settings.flow_set:  # from before 1.12: breaks and focus now follow each other by themselves
+            settings.auto_start_breaks = settings.auto_start_focus = True
+            settings.flow_set = True
         settings.clamp()
         return settings
 

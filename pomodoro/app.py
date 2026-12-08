@@ -593,24 +593,20 @@ class PomoApp(QObject):
         return f"Level up! You're level {level}: {skills.rank(level)}."
 
     def _sync_wallpaper(self) -> None:
-        """The focus wallpaper: today's step on your desktop while you focus, yours back the rest of the time."""
+        """The focus wallpaper: a calm landscape on your desktop while you focus, yours back the rest of the time."""
         s, e = self.settings, self.engine
         if not (s.focus_wallpaper and e.mode is Mode.FOCUS and e.state in (State.RUNNING, State.PAUSED)):
             self.wallpaper.restore()
             return
-        step, where = e.task or "One focused session", ""
-        found = studypath.find_step(s.study_path, e.task) if s.study_path and e.task else None
-        if found is not None:
-            where = f"{s.study_path['milestones'][found[0]]['title']}  ·  {s.study_path['goal']}"
-        key = f"{self.theme.key}|{step}|{where}"
-        if key == self.wallpaper.showing:
-            return
         size = QSize(1920, 1080)
         screen = self.qapp.primaryScreen()
-        if screen is not None:  # in real pixels, so the words stay crisp
+        if screen is not None:  # in real pixels, so it stays crisp
             ratio = screen.devicePixelRatio()
             size = QSize(round(screen.size().width() * ratio), round(screen.size().height() * ratio))
-        self.wallpaper.show(wallpaper.render(self.theme, step, where, size), key)
+        key = f"{self.theme.key}|{size.width()}x{size.height()}"
+        if key == self.wallpaper.showing:
+            return
+        self.wallpaper.show(wallpaper.render(self.theme, size), key)
 
     def open_study_log(self) -> None:
         if self.study_log is None:

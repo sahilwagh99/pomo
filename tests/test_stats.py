@@ -90,3 +90,16 @@ class SettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FlowTests(unittest.TestCase):
+    def test_sessions_follow_each_other_by_themselves(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "settings.json"
+            path.write_text(json.dumps({"auto_start_focus": False, "auto_start_breaks": False}))  # from before 1.12
+            s = Settings.load(path)
+            self.assertTrue(s.auto_start_focus and s.auto_start_breaks and s.flow_set)
+            s.auto_start_focus = False  # turned off again in Settings: that sticks
+            s.save(path)
+            self.assertFalse(Settings.load(path).auto_start_focus)
+        self.assertTrue(Settings().auto_start_focus)

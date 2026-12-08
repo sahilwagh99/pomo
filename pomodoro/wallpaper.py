@@ -1,6 +1,6 @@
-"""Focus wallpaper: while you focus, today's step on your desktop, and your own wallpaper back after.
+"""Focus wallpaper: while you focus, a calm landscape on your desktop, and your own wallpaper back after.
 
-Your screen itself reminds you what you're doing. Pomo draws a calm picture with the step on it,
+A quiet screen helps you settle in. Pomo draws a calm landscape in your theme's colors,
 puts it on every monitor when a focus session starts, and puts each monitor's own wallpaper back
 when the session ends, when a break starts and when Pomo quits.
 
@@ -40,77 +40,107 @@ def _mix(a: QColor, b: QColor, t: float) -> QColor:
 
 
 # ------------------------------------------------------------------ the picture
-def render(theme, step: str, where: str, size: QSize) -> QImage:
-    """A calm wallpaper: Pomo reading, and the step you're on, large and centred."""
-    from .pomo import BODY_RY, Pomo
+def _ridge(w: float, base: float, amp: float, rng: random.Random, steps: int = 96) -> list[QPointF]:
+    """A soft hill line across the width: a few slow waves added together."""
+    import math
+
+    waves = [(rng.uniform(0.6, 1.6), rng.uniform(0, 6.28), rng.uniform(0.4, 1.0)) for _ in range(3)]
+    total = sum(a for _f, _p, a in waves)
+    points = []
+    for i in range(steps + 1):
+        x = w * i / steps
+        t = i / steps * 6.28
+        y = base - amp * sum(a * math.sin(f * t + ph) for f, ph, a in waves) / total
+        points.append(QPointF(x, y))
+    return points
+
+
+def render(theme, size: QSize) -> QImage:
+    """A calm landscape for while you focus: soft sky, a low sun (or the moon and a few stars on dark themes),
+    and hills fading into mist. No words and no Pomo: just somewhere quiet for your eyes to rest.
+
+    The colors come from your theme, toned down, and the scene is the same each time, so nothing jumps
+    when a session starts.
+    """
+    from PySide6.QtGui import QPainterPath
 
     w, h = max(640, size.width()), max(400, size.height())
-    unit = min(w / 1920, h / 1080)
     image = QImage(w, h, QImage.Format_RGB32)
     p = QPainter(image)
     p.setRenderHint(QPainter.Antialiasing)
-    p.setRenderHint(QPainter.TextAntialiasing)
-    page, focus = QColor(theme.page), QColor(theme.focus)
-    sky = QLinearGradient(0, 0, 0, h)
-    sky.setColorAt(0, page)
-    sky.setColorAt(1, _mix(page, focus, 0.2))
+    page, ink = QColor(theme.page), QColor(theme.ink)
+    focus, short, long_ = QColor(theme.focus), QColor(theme.short), QColor(theme.long)
+    dark = theme.dark
+    rng = random.Random(11)
+
+    # the sky: from a deeper tint at the top to a warm glow at the horizon
+    horizon = h * 0.62
+    sky = QLinearGradient(0, 0, 0, horizon)
+    if dark:
+        sky.setColorAt(0, _mix(page, QColor(0, 0, 0), 0.25))
+        sky.setColorAt(0.6, _mix(page, long_, 0.18))
+        sky.setColorAt(1, _mix(page, short, 0.32))
+    else:
+        sky.setColorAt(0, _mix(long_, page, 0.45))
+        sky.setColorAt(0.55, _mix(page, short, 0.22))
+        sky.setColorAt(1, _mix(page, short, 0.42))
     p.fillRect(image.rect(), sky)
+
+    if dark:  # a few faint stars
+        p.setPen(Qt.NoPen)
+        for _ in range(110):
+            x, y = rng.uniform(0, w), rng.uniform(0, horizon * 0.75)
+            star = QColor(255, 255, 255, rng.randint(25, 110))
+            p.setBrush(star)
+            r = rng.uniform(0.6, 1.6) * h / 1080
+            p.drawEllipse(QPointF(x, y), r, r)
+
+    # the sun (or the moon), low and soft, with a wide glow
+    sun_at = QPointF(w * 0.68, horizon * 0.78)
+    sun_r = h * 0.07
+    glow = QRadialGradient(sun_at, sun_r * 7)
+    warm = _mix(short, QColor(255, 236, 200), 0.4) if not dark else _mix(long_, QColor(255, 255, 255), 0.3)
+    for stop, alpha in ((0.0, 120 if not dark else 70), (0.25, 50 if not dark else 28), (1.0, 0)):
+        tint = QColor(warm)
+        tint.setAlpha(alpha)
+        glow.setColorAt(stop, tint)
     p.setPen(Qt.NoPen)
-    for fx, fy, fr, token, alpha in ((0.14, 0.2, 0.3, "focus", 70), (0.88, 0.78, 0.34, "short", 55),
-                                     (0.8, 0.12, 0.2, "long", 50), (0.08, 0.88, 0.22, "short", 40)):
-        centre, radius = QPointF(w * fx, h * fy), h * fr
-        glow = QRadialGradient(centre, radius)
-        tint = QColor(getattr(theme, token))
-        tint.setAlpha(alpha // 2 if theme.dark else alpha)  # on dark themes, softer still
-        glow.setColorAt(0, tint)
-        tint.setAlpha(0)
-        glow.setColorAt(1, tint)
-        p.setBrush(glow)
-        p.drawEllipse(centre, radius, radius)
+    p.setBrush(glow)
+    p.drawEllipse(sun_at, sun_r * 7, sun_r * 7)
+    disc = QColor(255, 248, 232) if not dark else _mix(QColor(240, 236, 250), long_, 0.15)
+    disc.setAlpha(235 if not dark else 210)
+    p.setBrush(disc)
+    p.drawEllipse(sun_at, sun_r, sun_r)
 
-    pomo = Pomo(random.Random(7))
-    pomo.reading = True
-    for _ in range(40):
-        pomo.update(0.03)
-    pomo_size = 170 * unit
-    top = h * 0.24
-    pomo.paint(p, QPointF(w / 2, top + pomo_size * BODY_RY), pomo_size)
-    y = top + pomo_size * BODY_RY * 2 + 54 * unit
-
-    font = QFont(p.font())
-    font.setBold(True)
-    font.setPixelSize(max(12, round(22 * unit)))
-    font.setLetterSpacing(QFont.AbsoluteSpacing, 3 * unit)
-    p.setFont(font)
-    p.setPen(QColor(theme.muted))
-    p.drawText(QRectF(0, y, w, 40 * unit), Qt.AlignHCenter | Qt.AlignTop, "FOCUSING ON")
-    y += 44 * unit
-
-    box_w = w * 0.62
-    title_font = QFont(p.font())
-    title_font.setLetterSpacing(QFont.PercentageSpacing, 100)
-    title_font.setBold(True)
-    for px in (66, 56, 46, 38):  # smaller for a long step, so it stays within three lines
-        title_font.setPixelSize(max(14, round(px * unit)))
-        rect = QFontMetricsF(title_font).boundingRect(QRectF(0, 0, box_w, h), Qt.TextWordWrap | Qt.AlignHCenter, step)
-        if rect.height() <= px * unit * 1.35 * 3:
-            break
-    p.setFont(title_font)
-    p.setPen(QColor(theme.ink))
-    p.drawText(QRectF((w - box_w) / 2, y, box_w, rect.height() + 4), Qt.TextWordWrap | Qt.AlignHCenter, step)
-    y += rect.height() + 22 * unit
-
-    small = QFont(p.font())
-    small.setBold(False)
-    small.setPixelSize(max(11, round(26 * unit)))
-    p.setFont(small)
-    if where:
-        p.setPen(QColor(theme.ink_2))
-        p.drawText(QRectF((w - box_w) / 2, y, box_w, 80 * unit), Qt.TextWordWrap | Qt.AlignHCenter, where)
-    small.setPixelSize(max(10, round(22 * unit)))
-    p.setFont(small)
-    p.setPen(QColor(theme.muted))
-    p.drawText(QRectF(0, h * 0.86, w, 40 * unit), Qt.AlignHCenter | Qt.AlignTop, "One thing at a time.")
+    # hills, far to near: each nearer one a little deeper, with mist settling between them
+    ground = _mix(focus, long_, 0.35)
+    layers = 5
+    for i in range(layers):
+        depth = i / (layers - 1)                      # 0: the farthest, 1: the nearest
+        base = horizon + h * (0.02 + 0.085 * i)
+        amp = h * (0.05 + 0.03 * (1 - depth))
+        if dark:  # far hills pale with haze, near ones deepening into the night
+            haze_tone = _mix(page, long_, 0.35)
+            tone = _mix(_mix(haze_tone, ground, 0.15 + 0.15 * depth), QColor(8, 6, 10), 0.15 + 0.55 * depth)
+        else:
+            tone = _mix(_mix(page, ground, 0.25 + 0.45 * depth), ink, 0.06 + 0.22 * depth)
+        hill = QPainterPath(QPointF(0, h))
+        for pt in _ridge(w, base, amp, rng):
+            hill.lineTo(pt)
+        hill.lineTo(w, h)
+        hill.closeSubpath()
+        shade = QLinearGradient(0, base - amp, 0, h)
+        shade.setColorAt(0, tone)
+        shade.setColorAt(1, _mix(tone, QColor(8, 6, 10) if dark else ink, 0.12))
+        p.fillPath(hill, shade)
+        if i < layers - 1:  # mist along the foot of this ridge
+            mist = QLinearGradient(0, base - h * 0.02, 0, base + h * 0.09)
+            haze = _mix(page, short, 0.2) if not dark else _mix(page, long_, 0.15)
+            for stop, alpha in ((0.0, 0), (0.5, 90 if not dark else 60), (1.0, 0)):
+                c = QColor(haze)
+                c.setAlpha(alpha)
+                mist.setColorAt(stop, c)
+            p.fillRect(QRectF(0, base - h * 0.02, w, h * 0.11), mist)
     p.end()
     return image
 
