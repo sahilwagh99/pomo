@@ -957,6 +957,7 @@ class OrbWidget(QWidget):
             self._set_inside(self._hit(pos))
             self.moved.emit()
         elif self._pressed == "pomo" and self._on_pomo(pos):
+            self._poke_at = pos
             self._trigger("pomo")
         elif self._pressed and self._pressed == self._button_at(pos):
             self._trigger(self._pressed)
@@ -1031,7 +1032,12 @@ class OrbWidget(QWidget):
     def _trigger(self, name: str) -> None:
         self.interacted.emit()
         if name == "pomo":
-            self.pomo.poke()
+            pos, self._poke_at = getattr(self, "_poke_at", None), None
+            if pos is not None and self._pomo_on:
+                anchor, size = self._pomo_anchor(), POMO_SIZE * self._k()
+                self.pomo.poke(((pos.x() - anchor.x()) / size, (pos.y() - anchor.y()) / size))
+            else:
+                self.pomo.poke()
         elif name == "toggle":
             self.engine.toggle()
         elif name == "reset":

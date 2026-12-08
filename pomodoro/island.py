@@ -814,7 +814,8 @@ class IslandWidget(QWidget):
         pressed, self._pressed = self._pressed, None
         if pressed == "pomo" and self._on_pomo(pos):
             self.interacted.emit()
-            self.pomo.poke()
+            anchor, size = self._pomo_place()
+            self.pomo.poke(((pos.x() - anchor.x()) / size, (pos.y() - anchor.y()) / size))
         elif pressed == "pill" and self._inside(pos) and self._expand < 0.5:
             if self.ctrl.settings.panel_on:
                 self.ctrl.open_panel(attached="island")

@@ -1,4 +1,5 @@
-"""Pomo's mini games, for your breaks: Petal Catch, Mochi Stack (stack.py) and Memory Match (memory.py).
+"""Pomo's mini games, for your breaks: Petal Catch, Mochi Stack (stack.py), Memory Match (memory.py)
+and Typing Race (typerace.py).
 
 The game window opens on a little picker. Petal Catch lives here: sakura petals drift down;
 move Pomo (mouse or arrow keys) to catch them before the 30-second round ends. Golden petals
@@ -247,9 +248,10 @@ class PetalView:
 class GameWindow(QWidget):
     """The games window: a picker, then whichever game you chose. Esc goes back to the picker."""
 
-    WIDTH, HEIGHT = 420, 540
-    CARD_TOP = 112
-    CARD_H = 112
+    WIDTH, HEIGHT = 420, 600
+    CARD_TOP = 104
+    CARD_H = 100
+    CARD_GAP = 12
 
     def __init__(self, ctrl):
         super().__init__(None, Qt.Window)
@@ -261,8 +263,9 @@ class GameWindow(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         from .memory import MemoryView
         from .stack import StackView
+        from .typerace import TypeRaceView
 
-        self.views = {v.key: v for v in (PetalView(self), StackView(self), MemoryView(self))}
+        self.views = {v.key: v for v in (PetalView(self), StackView(self), MemoryView(self), TypeRaceView(self))}
         self.view = None  # None: the picker
         self.pomo = Pomo()  # the picker's host
         self._hover: str | None = None
@@ -312,7 +315,7 @@ class GameWindow(QWidget):
 
     # ----------------------------------------------------------------- input
     def _card_rect(self, index: int) -> QRectF:
-        return QRectF(28, self.CARD_TOP + index * (self.CARD_H + 14), self.WIDTH - 56, self.CARD_H)
+        return QRectF(28, self.CARD_TOP + index * (self.CARD_H + self.CARD_GAP), self.WIDTH - 56, self.CARD_H)
 
     def _card_at(self, pos: QPointF) -> str | None:
         for i, key in enumerate(self.views):
@@ -355,10 +358,16 @@ class GameWindow(QWidget):
                 self.close()
             else:
                 self._choose(None)
-        elif self.view is None and key in (Qt.Key_1, Qt.Key_2, Qt.Key_3):
+        elif self.view is None and Qt.Key_1 <= key < Qt.Key_1 + len(self.views):
             self._choose(list(self.views)[key - Qt.Key_1])
+        elif self.view is not None and hasattr(self.view, "key_event"):  # a game that reads what you type
+            if not self.view.key_event(event):
+                super().keyPressEvent(event)
         elif self.view is None or not self.view.key_press(key):
             super().keyPressEvent(event)
+
+    def focusNextPrevChild(self, _next: bool) -> bool:
+        return False  # no fields here: Tab goes to the game (Typing Race switches modes with it)
 
     def keyReleaseEvent(self, event) -> None:
         if self.view is not None:
@@ -426,6 +435,18 @@ class GameWindow(QWidget):
                 for k in range(3):
                     paint_mochi(p, QPointF(art.x() + (k - 1) * 3, art.y() + 22 - k * 20), 46, 26, k + 1,
                                 face=k == 2)
+            elif key == "typing":  # a few keycaps and a space bar
+                p.setFont(self._font(9, QFont.DemiBold))
+                for k, letter in enumerate("TYPE"):
+                    cap = QRectF(art.x() - 35 + k * 18, art.y() - 18, 16, 16)
+                    p.setPen(QPen(QColor(t.orb_edge), 1))
+                    p.setBrush(QColor(t.focus if k == 2 else t.raised))
+                    p.drawRoundedRect(cap, 4, 4)
+                    p.setPen(QColor(t.on_accent if k == 2 else t.ink_2))
+                    p.drawText(cap, Qt.AlignCenter, letter)
+                p.setPen(QPen(QColor(t.orb_edge), 1))
+                p.setBrush(QColor(t.raised))
+                p.drawRoundedRect(QRectF(art.x() - 24, art.y() + 4, 48, 12), 4, 4)
             else:
                 for k, (dx, dy) in enumerate(((-12, -12), (12, -12), (-12, 12), (12, 12))):
                     tile = QRectF(art.x() + dx - 10, art.y() + dy - 10, 20, 20)
@@ -434,14 +455,14 @@ class GameWindow(QWidget):
                     p.drawRoundedRect(tile, 5, 5)
             p.setPen(QColor(t.ink))
             p.setFont(self._font(16, QFont.DemiBold))
-            p.drawText(QRectF(card.left() + 100, card.top() + 18, card.width() - 112, 24),
+            p.drawText(QRectF(card.left() + 100, card.top() + 14, card.width() - 112, 24),
                        Qt.AlignLeft | Qt.AlignVCenter, view.title)
             p.setFont(self._font(12))
             p.setPen(QColor(t.ink_2))
-            p.drawText(QRectF(card.left() + 100, card.top() + 44, card.width() - 112, 34),
+            p.drawText(QRectF(card.left() + 100, card.top() + 40, card.width() - 112, 32),
                        Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, view.blurb[0])
             p.setPen(QColor(t.muted))
-            p.drawText(QRectF(card.left() + 100, card.bottom() - 30, card.width() - 112, 18),
+            p.drawText(QRectF(card.left() + 100, card.bottom() - 26, card.width() - 112, 18),
                        Qt.AlignLeft | Qt.AlignVCenter, f"{view.best_text()}  ·  press {i + 1}")
         p.setFont(self._font(11))
         p.setPen(QColor(t.muted))

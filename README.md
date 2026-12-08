@@ -34,7 +34,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 
 ## What's inside
 
-- **Pomo, your focus buddy.** A soft matcha mochi who lives on your timer, follows your cursor and reacts to everything (see [Meet Pomo](#meet-pomo)).
+- **Pomo, your focus buddy.** A soft matcha mochi who lives on your timer, watches your cursor, breathes, stretches and reacts to everything (see [Meet Pomo](#meet-pomo)).
 - **Two timer styles, one click apart.** A slim island at the top of the screen (the default), or a round orb you can drag anywhere. The style button on the timer switches between them.
 - **Buttons right on the timer.** Ask Pomo, the dashboard, notes, sticky notes, the timer style and settings are on the timer itself. No right-click needed.
 - **The panel.** Rest on the island (or click the orb) and a wide panel drops down, with tabs for the timer, notes, music, your coding agents, habits, a calendar with the weather, system controls, gaming, clipboard history, a shelf for files, an app launcher and your recent documents.
@@ -66,7 +66,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 - **Global shortcuts.** Start, pause, skip, park a thought, play music or talk to Pomo from any app.
 - **Twelve pastel themes and twenty-one outfits.** Pick your colors and dress Pomo up, or let Pomo dress for what you're doing; four outfits are earned in the focus garden and three with daily quests.
 - **Answer your coding agent from Pomo.** See its exact message, answer Claude's questions, approve requests, and reply when it finishes a turn.
-- **Things to play with.** Pet Pomo, feed treats you earn by focusing, and play Petal Catch, Mochi Stack or Memory Match on your break.
+- **Things to play with.** Pet Pomo, feed treats you earn by focusing, and play Petal Catch, Mochi Stack, Memory Match or Typing Race on your break.
 - **Music controls.** See what's playing on Spotify, YouTube or any other player, and play, pause or skip it from Pomo. Pomo puts on headphones and listens along.
 - **Dashboard.** KPIs, charts, quests and badges, your agents' activity, a session log and CSV export.
 - **Keeps an eye on your coding agents.** Claude Code, OpenAI's Codex CLI and Google's Gemini CLI: see when one is working, done, or needs you. When one changes files, Pomo suggests reviewing them as your next focus task.
@@ -101,14 +101,17 @@ Prefer Pomo in the tray only? Turn off *Show Pomo on the taskbar* in *Settings >
 
 Pomo is a soft matcha mochi with a sakura blossom who sits on your timer and keeps you company:
 
-- Pomo's eyes follow your cursor, and Pomo blinks and breathes.
+- Pomo watches your cursor when it's near, turning his face and leaning toward it, and glances at it now and then when it's far away. Rest your cursor on him and he gives you a slow, trusting blink.
+- Pomo breathes (in a little quicker, out slower), blinks, and now and then sighs, wiggles or has a big stretch and a yawn. He stretches when a break starts and when he wakes up, and yawns before he dozes off.
 - Pomo looks determined while you focus, relaxes with happy closed eyes on breaks, and sometimes does a little dance.
 - Pomo bounces when the next session is ready and jumps for joy when you finish one. Reach your daily goal and there's confetti.
 - Leave the timer idle for a few minutes and Pomo dozes off.
-- Poke Pomo: once is fine, a few times gets you a grumpy face, and keep going for a dizzy one.
+- Poke Pomo, and where you poke matters: a boop in the middle surprises him, his belly is ticklish, a bonk on the head squashes him, and a poke on the side tips him over. A few pokes in a row get you a grumpy face; keep going for a dizzy one.
 - While your coding agents work, a little thought bubble appears over Pomo's head. When one needs you, it turns into a "!".
 
 <div align="center"><img src="docs/pomo.png" alt="Pomo's moods: idle, focus, break, paused, ready, sleepy, happy, love, munch, ouch, grumpy, dizzy" width="760"></div>
+
+<div align="center"><img src="docs/pomo_alive.png" alt="Pomo watching your cursor, a big stretch, a sleepy yawn, a sigh, a boop, tickled, poked on the side, and a bonk on the head" width="100%"></div>
 
 Don't want a buddy? Turn off *Show Pomo* in *Settings > Appearance*.
 
@@ -117,14 +120,17 @@ Don't want a buddy? Turn off *Show Pomo* in *Settings > Appearance*.
 - **Pet:** rub your cursor back and forth over Pomo for hearts.
 - **Twirl:** double-click Pomo.
 - **Treats:** every finished focus session earns a dango (you can save up to 9). Click the dango next to Pomo to feed one.
-- **Games:** click the petal next to Pomo (it shows on hover and during breaks), or *Play a game* in the right-click menu, and pick one of three. Each keeps your best score. Open one during a focus session and Pomo will suggest saving it for your break.
+- **Games:** click the petal next to Pomo (it shows on hover and during breaks), or *Play a game* in the right-click menu, and pick one of four. Each keeps your best score. Open one during a focus session and Pomo will suggest saving it for your break.
   - **Petal Catch:** a 30-second round. Move Pomo with your mouse or the arrow keys to catch falling sakura petals. Golden petals are worth 3.
   - **Mochi Stack:** a mochi glides back and forth above a tower of mochis. Click (or press Space) to drop it onto the one below. Land it close and the tower grows; a dead-center drop is worth 2. Miss by more than half a mochi and it tumbles off. Each one glides a little faster.
   - **Memory Match:** sixteen cards, eight of Pomo's outfits in pairs. Turn two at a time and clear the board in as few moves as you can.
+  - **Typing Race:** practice for typing and English. Type two or three everyday English sentences (or a run of useful words: *Tab* switches) as fast and as right as you can. Pomo runs along a track as you type, and a ghost runs at the pace of your best race. The clock starts with your first key. Speed counts only the letters you got right, and accuracy counts every key you pressed, fixed typos included. A typo stays in its own word, because space always moves on to the next one. After each race you see your speed, your accuracy and the words to practice. Below that, your last 10 races are compared with the 10 before, with a line of your recent races (hover a point for its day).
 
 <div align="center"><img src="docs/games.png" alt="The games picker, a seven-mochi tower in Mochi Stack, and Memory Match with three pairs found" width="100%"></div>
 
 <div align="center"><img src="docs/game.png" alt="Petal Catch: the start screen, and a round in progress" width="620"></div>
+
+<div align="center"><img src="docs/typing_race.png" alt="Typing Race: the games picker with four games, a race with two typos marked in red, and the results with the words to practice and a trend of recent races" width="100%"></div>
 
 ## Listen along
 
@@ -638,7 +644,7 @@ Open it with the chart button on the timer, from the right-click menu or by doub
 | Shortcuts | Global shortcuts on or off, and each key combination (including the talk shortcut) |
 | General | Run Pomo on startup, updates (on or off, check now, update now), Pomo on the taskbar, the panel, remembering what you copy, switching to gaming mode, focus sounds (which one, volume, only while focusing), music controls, Pomo listening along, music following the timer, move the orb back to its corner, open the data folder, export CSV, clear history |
 
-Your data lives in `%APPDATA%\Pomo`: `settings.json` (with your quests, badges, your path, its big picture, your XP and reviews waiting), `history.db` (pomodoros with their ratings, agent activity, parked thoughts, your study log, review cards, urges ridden out and, if the check-in is on, minutes per app), `cache\` (the focus sounds once they're made), `updates\` (a downloaded update until it's installed), `wallpaper.json` (only while the focus wallpaper is up: the wallpaper to put back), `stickies.json` (your sticky notes and where they sit), the Shelf's files, the Launcher's apps and your weather city (in `settings.json`) and, if you saved one, `ai_key.bin` (your API key, encrypted). Your notes are Markdown files in your notes folder (*Documents\Pomo Notes* unless you chose another), which stays put if you uninstall Pomo. Window titles (for "Where was I?" and project names) and the Clipboard tab's history are never written to disk. Gaming mode's readings stay on your PC. When you talk to Pomo, the recording and the replies it reads aloud only pass through a temporary file in `cache\`, deleted as soon as Windows is done with it. To check for updates, Pomo asks GitHub's public API for the latest release every hour; nothing about you is sent with it. The Microsoft Store version doesn't: the Store updates it, and Windows keeps its data in Pomo's own app data, removed when you uninstall it. The full privacy policy is in [PRIVACY.md](PRIVACY.md).
+Your data lives in `%APPDATA%\Pomo`: `settings.json` (with your quests, badges, your path, its big picture, your XP, reviews waiting and your typing races), `history.db` (pomodoros with their ratings, agent activity, parked thoughts, your study log, review cards, urges ridden out and, if the check-in is on, minutes per app), `cache\` (the focus sounds once they're made), `updates\` (a downloaded update until it's installed), `wallpaper.json` (only while the focus wallpaper is up: the wallpaper to put back), `stickies.json` (your sticky notes and where they sit), the Shelf's files, the Launcher's apps and your weather city (in `settings.json`) and, if you saved one, `ai_key.bin` (your API key, encrypted). Your notes are Markdown files in your notes folder (*Documents\Pomo Notes* unless you chose another), which stays put if you uninstall Pomo. Window titles (for "Where was I?" and project names) and the Clipboard tab's history are never written to disk. Gaming mode's readings stay on your PC. When you talk to Pomo, the recording and the replies it reads aloud only pass through a temporary file in `cache\`, deleted as soon as Windows is done with it. To check for updates, Pomo asks GitHub's public API for the latest release every hour; nothing about you is sent with it. The Microsoft Store version doesn't: the Store updates it, and Windows keeps its data in Pomo's own app data, removed when you uninstall it. The full privacy policy is in [PRIVACY.md](PRIVACY.md).
 
 ## For developers
 
@@ -715,6 +721,7 @@ pomodoro/pomo.py            Pomo: drawing, moods, outfits and animation (all in 
 pomodoro/game.py            the games window and Petal Catch
 pomodoro/stack.py           Mochi Stack
 pomodoro/memory.py          Memory Match
+pomodoro/typerace.py        Typing Race
 pomodoro/toast.py           pop-up cards (session alerts, welcome, agent approvals)
 pomodoro/agents.py          live coding-agent sessions and approvals, over a local named pipe
 pomodoro/hook.py            the hook client the agents run, translating Codex and Gemini into Claude Code's terms

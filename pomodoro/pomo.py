@@ -44,6 +44,13 @@ POKE_WINDOW = 2.5      # seconds in which pokes add up
 GRAVITY = 9.0          # body sizes / s^2
 SLEEPY_AFTER = 180.0   # idle seconds before Pomo dozes off
 MAX_PARTICLES = 80
+NEAR = 6.0             # body sizes: a cursor closer than this, he watches; farther, he only glances at it
+SIGH_S = 2.6           # a contented sigh: a slow, deep breath
+STRETCH_S = 1.9        # a big stretch, up on his toes
+YAWN_S = 1.4
+
+# body sway while he rests: (radians per second, degrees), a slow weight shift from side to side
+SWAY = {"idle": (0.45, 0.7), "break": (0.6, 0.9), "paused": (0.35, 0.6), "ready": (0.5, 0.6), "sleepy": (0.3, 1.2)}
 
 # face per mood/reaction: (eyes, mouth, brows)
 FACES = {
@@ -60,7 +67,18 @@ FACES = {
     "love": ("happy", "grin", None),
     "munch": ("happy", "chomp", None),
     "sideeye": ("half", "flat", None),  # caught you on YouTube during focus
+    "stretch": ("squeeze", "yawn", None),  # up on his toes, a big yawn
+    "yawn": ("sleep", "yawn", None),
+    "sigh": ("sleep", "o", None),          # a slow, contented breath out
+    "boop": ("big", "o", None),            # poked on the nose: surprised
+    "giggle": ("happy", "grin", None),     # poked on the belly: ticklish
+    "notice": ("big", "smile", None),      # your cursor came over to say hi
 }
+
+
+def _smooth(x: float) -> float:
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
 
 
 def mood_for(state: State, is_break: bool, idle_seconds: float) -> str:
@@ -81,6 +99,7 @@ class Spring:
         self.k, self.d = stiffness, damping
         self.x = 0.0
         self.v = 0.0
+        self.rest = 0.0  # where it settles; may move slowly (the body's lean follows his gaze)
 
     def kick(self, velocity: float) -> None:
         self.v += velocity
@@ -89,7 +108,7 @@ class Spring:
         steps = int(dt / 0.008) + 1  # sub-step so long frames stay stable
         h = dt / steps
         for _ in range(steps):
-            self.v += (-self.k * self.x - self.d * self.v) * h
+            self.v += (-self.k * (self.x - self.rest) - self.d * self.v) * h
             self.x += self.v * h
 
 
@@ -126,6 +145,26 @@ class Pomo:
         self._cursor_moved_at = -100.0
         self.squish = Spring(320.0, 13.0)  # + squash, - stretch
         self.leaf = Spring(140.0, 5.0)     # blossom tilt, degrees
+        self.lean = Spring(60.0, 10.0)     # body tilt around his bottom, degrees (+ = clockwise)
+        self._blink_len = 0.15
+        self._gaze = (0.0, 0.0)            # where the eyes are headed
+        self._near = False                 # the cursor is close: he watches it
+        self._glance_until = -1.0          # a quick look at a faraway cursor
+        self._next_glance = 2.0
+        self._noticed_at = -100.0
+        self._slow_blink_at = -100.0       # a slow blink when your cursor rests on him
+        self._stretch_start = -100.0
+        self._stretch_len = STRETCH_S
+        self._stretch_kind = "stretch"
+        self._stretch_side = 1
+        self._stretch_kicked = True
+        self._pending_stretch: tuple[float, str] | None = None
+        self._last_stretch = -100.0
+        self._sigh_start = -100.0
+        self._shake_start = -100.0         # a quick wiggle: after a stretch, or when tickled
+        self._shake_len = 0.0
+        self._shake_amp = 0.0
+        self._queued_reaction: tuple[float, str, float] | None = None
         self.hop_y = 0.0
         self.hop_v = 0.0
         self._queued_hops: list[tuple[float, float]] = []
@@ -161,6 +200,32 @@ class Pomo:
         if mood in ("focus", "break") and previous in ("idle", "sleepy", "paused", "ready"):
             self.hop(1.5)
         self.leaf.kick(70.0)
+        if mood == "break" and previous == "focus":
+            self._pending_stretch = (self.t + 3.2, "stretch")  # after the celebration: a well-earned stretch
+        elif previous == "sleepy":
+            self._pending_stretch = (self.t + 0.3, "stretch")  # waking up
+        elif mood == "sleepy":
+            self._pending_stretch = (self.t + 0.2, "yawn")
+
+    def stretch(self, kind: str = "stretch") -> None:
+        """Up on his toes for a big stretch and a yawn (or just a yawn), then a little shake."""
+        if self.t - self._stretch_start < self._stretch_len:
+            return
+        self._stretch_kind = kind
+        self._stretch_start = self._last_stretch = self.t
+        self._stretch_len = STRETCH_S if kind == "stretch" else YAWN_S
+        self._stretch_side = self.rng.choice((-1, 1))
+        self._stretch_kicked = False
+        self._react(kind, self._stretch_len * 0.8)
+        if kind == "stretch":
+            self._queued_reaction = (self.t + self._stretch_len * 0.8, "happy", 0.7)
+
+    def sigh(self) -> None:
+        self._sigh_start = self.t
+        self._queued_reaction = (self.t + SIGH_S * 0.42, "sigh", SIGH_S * 0.5)
+
+    def _shake(self, seconds: float, degrees: float) -> None:
+        self._shake_start, self._shake_len, self._shake_amp = self.t, seconds, degrees
 
     def hop(self, strength: float = 2.0) -> None:
         if self.hop_y > 0.0 or self.hop_v > 0.0:
@@ -240,11 +305,20 @@ class Pomo:
         self.leaf.kick(-60.0)
         self.squish.kick(1.5)
 
-    def poke(self) -> str:
+    def poke(self, where: tuple[float, float] | None = None) -> str:
+        """A click on him. where: the click relative to his resting center, in body sizes. A bonk on the
+        head squashes him, a poke on the side tips him over, the belly is ticklish and the middle is a boop.
+        Pokes in quick succession make him grumpy, then dizzy."""
         now = self.t
         self._pokes = [p for p in self._pokes if now - p < POKE_WINDOW] + [now]
-        self.squish.kick(7.0)
         self.leaf.kick(-140.0)
+        dx, dy = where if where is not None else (0.0, 0.0)
+        if where is None:
+            self.squish.kick(7.0)
+        else:
+            self.squish.kick(9.0 if dy < -0.14 else 5.0)
+            if abs(dx) > 0.18:  # pushed away from your finger
+                self.lean.kick(-math.copysign(70.0, dx) * min(1.0, abs(dx) * 2.2))
         if self.reaction == "dizzy":
             self._reaction_until = max(self._reaction_until, now + 1.0)
         elif len(self._pokes) >= 6:
@@ -254,8 +328,15 @@ class Pomo:
             self._react("grumpy", 1.6)
             if not any(p.kind == "anger" for p in self.particles):
                 self.particles.append(Particle("anger", -0.42, -0.36, 0.0, 0.0, 1.5))
-        else:
+        elif where is None or dy < -0.14:
             self._react("ouch", 0.5)
+        elif dy > 0.12:
+            self._react("giggle", 0.9)
+            self._shake(0.6, 4.0)
+            self.hop(0.8)
+        else:
+            self._react("boop", 0.35)
+            self._queued_reaction = (now + 0.35, "happy", 0.55)
         return self.reaction or ""
 
     def _react(self, name: str, seconds: float) -> None:
@@ -280,9 +361,15 @@ class Pomo:
         t = self.t
         if self.reaction and t >= self._reaction_until:
             self.reaction = None
+        queued = self._queued_reaction
+        if queued is not None and t >= queued[0]:
+            self._queued_reaction = None
+            if self.reaction in (None, "boop", "stretch", "yawn"):
+                self._react(queued[1], queued[2])
 
         self._update_eyes(dt, cursor)
         self._update_blink()
+        self._update_body()
 
         for item in list(self._queued_hops):
             if t >= item[0] and self.hop_y <= 0.0 and self.hop_v <= 0.0:
@@ -297,6 +384,11 @@ class Pomo:
                 self.squish.kick(impact * 2.6)  # squash on landing
                 self.leaf.kick(impact * 45.0)
 
+        pending = self._pending_stretch
+        if (pending is not None and t >= pending[0] and self.reaction is None
+                and self.hop_y <= 0.0 and self.hop_v <= 0.0):
+            self._pending_stretch = None
+            self.stretch(pending[1])
         if self.reaction is None and t >= self._next_fidget:
             self._fidget()
         if self.listening and t >= self._next_note:
@@ -306,20 +398,59 @@ class Pomo:
 
         self.squish.step(dt)
         self.leaf.step(dt)
+        self.lean.step(dt)
         self._update_particles(dt)
+
+    def _update_body(self) -> None:
+        """The lean: toward what he's looking at, a slow weight shift while he rests, and to one side mid-stretch."""
+        t = self.t
+        lean = self.ex * 2.5
+        rate, amount = SWAY.get(self.mood, (0.0, 0.0))
+        if self.reaction not in (None, "notice"):
+            amount = 0.0
+        lean += math.sin(t * rate) * amount
+        f = (t - self._stretch_start) / self._stretch_len
+        if 0.0 <= f < 1.0:
+            lean += self._stretch_side * 4.0 * math.sin(math.pi * min(1.0, f / 0.8))
+            if not self._stretch_kicked and f >= 0.8:  # letting go: a squash, a bounce of the blossom, a shake
+                self._stretch_kicked = True
+                big = self._stretch_kind == "stretch"
+                self.squish.kick(4.5 if big else 2.5)
+                self.leaf.kick(130.0)
+                if big:
+                    self._shake(0.5, 3.5)
+        self.lean.rest = lean
 
     def _update_eyes(self, dt: float, cursor: tuple[float, float] | None) -> None:
         t = self.t
+        dist = 99.0
         if cursor is not None:
             last = self._last_cursor
             if last is None or abs(cursor[0] - last[0]) + abs(cursor[1] - last[1]) > 0.02:
                 self._cursor_moved_at = t
             self._last_cursor = cursor
+            dist = math.hypot(cursor[0], cursor[1])
+            near = dist < NEAR
+            if (near and not self._near and last is not None and t - self._noticed_at > 8.0 and dist > 0.9
+                    and self.reaction is None and self.mood not in ("sleepy", "focus") and t - self._cursor_moved_at < 0.05):
+                self._noticed_at = t  # oh, hello: the cursor just came over
+                self._react("notice", 0.6)
+                self.squish.kick(-2.5)
+                self.leaf.kick(60.0)
+            self._near = near
+            if (dist < 0.7 and t - self._cursor_moved_at > 1.2 and t - self._slow_blink_at > 8.0
+                    and self.reaction is None and self._blink_start < 0.0 and self.mood != "sleepy"):
+                self._slow_blink_at = t  # it rests on him: a slow, trusting blink
+                self._blink_start, self._blink_len, self._double_blink = t, 0.6, False
+        recent = cursor is not None and t - self._cursor_moved_at < 4.0
+        if recent and not self._near and t >= self._next_glance and t >= self._glance_until and not self.reading:
+            self._glance_until = t + self.rng.uniform(0.6, 1.3)
+            self._next_glance = t + (self.rng.uniform(6.0, 14.0) if self.mood == "focus" else self.rng.uniform(3.0, 8.0))
         if self.reaction == "sideeye":  # a long look at whatever you just opened
             target = (0.95, 0.1)
-        elif cursor is not None and t - self._cursor_moved_at < 4.0:
+        elif recent and (self._near or t < self._glance_until):
             dx, dy = cursor
-            dist = math.hypot(dx, dy) or 1.0
+            dist = dist or 1.0
             reach = min(1.0, dist / 3.0)
             target = (dx / dist * reach, dy / dist * reach)
         elif self.reading:  # eyes on the page, moving along each line
@@ -330,6 +461,10 @@ class Pomo:
                 self._wander = ((self.rng.uniform(-0.7, 0.7), self.rng.uniform(-0.4, 0.5))
                                 if self.rng.random() < 0.7 else (0.0, 0.0))
             target = self._wander
+        if (math.hypot(target[0] - self._gaze[0], target[1] - self._gaze[1]) > 0.9 and self._blink_start < 0.0
+                and self.rng.random() < 0.35):
+            self._blink_start, self._blink_len, self._double_blink = t, 0.13, False  # a blink as the eyes jump
+        self._gaze = target
         k = 1.0 - math.exp(-dt * 12.0)
         dx, dy = (target[0] - self.ex) * k, (target[1] - self.ey) * k
         self.ex += dx
@@ -339,7 +474,7 @@ class Pomo:
     def _update_blink(self) -> None:
         t = self.t
         if self._blink_start >= 0.0:
-            if t - self._blink_start >= 0.15:
+            if t - self._blink_start >= self._blink_len:
                 self._blink_start = -1.0
                 if self._double_blink:
                     self._double_blink = False
@@ -348,6 +483,7 @@ class Pomo:
                     self._next_blink = t + self.rng.uniform(2.2, 5.5)
         elif t >= self._next_blink:
             self._blink_start = t
+            self._blink_len = self.rng.uniform(0.12, 0.18)
             self._double_blink = self.rng.random() < 0.15
 
     def is_calm(self) -> bool:
@@ -366,6 +502,10 @@ class Pomo:
         return (self.reaction is None and particles and not self._queued_hops and not self.talking
                 and self.signal != "alert"  # the "!" pulses; approvals are short-lived
                 and self.t > self._dance_until and self.t - self._spin_start > 0.7
+                and self.t - self._stretch_start > self._stretch_len and self.t - self._sigh_start > SIGH_S
+                and self.t - self._shake_start > self._shake_len and self._queued_reaction is None
+                and (self._pending_stretch is None or self._pending_stretch[0] - self.t > 0.12)
+                and abs(self.lean.x - self.lean.rest) < 0.4 and abs(self.lean.v) < 1.5
                 and self.hop_y <= 0.0 and self.hop_v <= 0.0
                 and abs(self.squish.x) + abs(self.squish.v) < 0.03
                 and abs(self.leaf.x) + abs(self.leaf.v) < 1.5
@@ -377,7 +517,9 @@ class Pomo:
     def blink(self) -> float:
         if self._blink_start < 0.0:
             return 0.0
-        phase = (self.t - self._blink_start) / 0.15
+        phase = (self.t - self._blink_start) / self._blink_len
+        if self._blink_len > 0.3:  # a slow blink: close, rest a moment, open gently
+            return _smooth(phase / 0.3) if phase < 0.3 else 1.0 if phase < 0.55 else 1.0 - _smooth((phase - 0.55) / 0.45)
         return max(0.0, 1.0 - abs(2.0 * phase - 1.0))
 
     def _fidget(self) -> None:
@@ -394,9 +536,24 @@ class Pomo:
             self._next_fidget = self.t + 1.8
         else:
             roll = self.rng.random()
-            if mood == "idle" and roll < 0.3:
+            rested = self.t - self._last_stretch > 40.0
+            if mood == "focus":  # concentrating: mostly still, the odd stretch
+                if roll < 0.05 and rested:
+                    self.stretch()
+                elif roll < 0.6:
+                    self.leaf.kick(self.rng.choice((-1, 1)) * 90.0)
+            elif mood == "break" and roll < 0.35 and rested:
+                self.stretch()
+            elif roll < 0.12 and rested:
+                self.stretch()
+            elif roll < 0.3:
+                self.sigh()
+            elif mood == "idle" and roll < 0.5:
                 self.hop(1.2)
-            elif roll < 0.7:
+            elif roll < 0.62:
+                self._shake(0.45, 2.5)  # a happy little wiggle
+                self.squish.kick(1.5)
+            elif roll < 0.8:
                 self.leaf.kick(self.rng.choice((-1, 1)) * 90.0)
             self._next_fidget = self.t + self.rng.uniform(5.0, 10.0)
 
@@ -433,12 +590,43 @@ class Pomo:
         ry = size * BODY_RY
         return QPointF(anchor.x(), anchor.y() + ry - ry * sy - self.hop_y * size)
 
+    def _breath(self) -> float:
+        """-1 (breathed out) to 1 (breathed in): in over 40% of the cycle, out over the rest."""
+        sleepy = self.mood == "sleepy" and self.reaction is None
+        phase = (self.t * (0.18 if sleepy else 0.27)) % 1.0
+        if phase < 0.42:
+            return -math.cos(math.pi * phase / 0.42)
+        return math.cos(math.pi * (phase - 0.42) / 0.58)
+
+    def stretch_amount(self) -> float:
+        """0..1: how far up on his toes he is."""
+        f = (self.t - self._stretch_start) / self._stretch_len
+        if not 0.0 <= f < 1.0:
+            return 0.0
+        if f < 0.3:
+            return _smooth(f / 0.3)
+        if f < 0.72:
+            return 1.0 + 0.03 * math.sin((f - 0.3) * 60.0)  # trembling a little at full stretch
+        return 1.0 - _smooth((f - 0.72) / 0.1)
+
     def _scale(self) -> tuple[float, float]:
         sleepy = self.mood == "sleepy" and self.reaction is None
-        rate, depth = (0.18, 0.03) if sleepy else (0.3, 0.018)
-        breath = math.sin(self.t * 2.0 * math.pi * rate) * depth
+        breath = self._breath() * (0.034 if sleepy else 0.022)
+        f = (self.t - self._sigh_start) / SIGH_S
+        if 0.0 <= f < 1.0:  # a sigh: a deep breath in, a long breath out
+            breath += 0.05 * (_smooth(f / 0.4) if f < 0.4 else 1.0 - _smooth((f - 0.4) / 0.6))
         q = max(-0.45, min(0.45, self.squish.x))
-        return 1.0 + 0.25 * q - breath * 0.6, 1.0 - 0.3 * q + breath
+        sx, sy = 1.0 + 0.25 * q - breath * 0.6, 1.0 - 0.3 * q + breath
+        reach = self.stretch_amount() * (0.16 if self._stretch_kind == "stretch" else 0.07)
+        return sx * (1.0 - 0.55 * reach), sy * (1.0 + reach)
+
+    def _tilt(self) -> float:
+        """The body's tilt in degrees: the lean, plus any wiggle."""
+        angle = self.lean.x
+        f = (self.t - self._shake_start) / self._shake_len if self._shake_len else 1.0
+        if 0.0 <= f < 1.0:
+            angle += self._shake_amp * (1.0 - f) ** 2 * math.sin((self.t - self._shake_start) * 40.0)
+        return angle
 
     def paint(self, p: QPainter, anchor: QPointF, size: float, ground_shadow: bool = True) -> None:
         s = size
@@ -476,6 +664,11 @@ class Pomo:
             beat = math.sin(self.t * 5.2)
             p.translate(c.x() + beat * s * 0.018, base_bottom)
             p.rotate(beat * 3.5)
+            p.translate(-c.x(), -base_bottom)
+        tilt = self._tilt()
+        if abs(tilt) > 0.02:  # leaning: toward what he looks at, shifting his weight, pushed by a poke
+            p.translate(c.x(), base_bottom)
+            p.rotate(tilt)
             p.translate(-c.x(), -base_bottom)
         spin = (self.t - self._spin_start) / 0.6
         if 0.0 <= spin < 1.0:  # twirl: one full turn while he hops
@@ -635,7 +828,7 @@ class Pomo:
             fire = min(1.0, look.aura)
         if self.talking and self.reaction is None:
             mouth = "o" if int(self.t * 7.0) % 3 else "smile"
-        lx, ly = self.ex * rx * 0.1, self.ey * ry * 0.1
+        lx, ly = self.ex * rx * 0.17, self.ey * ry * 0.15
         if eyes in ("happy", "sleep", "squeeze", "spiral"):
             lx *= 0.4
             ly *= 0.4
@@ -737,6 +930,19 @@ class Pomo:
             p.setPen(Qt.NoPen)
             p.setBrush(TONGUE)
             p.drawEllipse(QPointF(x, y + s * 0.055 * k), w * 0.24 * k, s * 0.028 * k)
+            p.restore()
+            return
+        if kind == "yawn":  # wide open, a bit of tongue
+            opening = 0.45 + 0.55 * min(1.0, self.stretch_amount())
+            path.addEllipse(QPointF(x, y + s * 0.03), s * 0.045 * (0.8 + 0.2 * opening), s * 0.065 * opening)
+            p.setPen(QPen(OUTLINE, max(0.8, s * 0.022)))
+            p.setBrush(MOUTH)
+            p.drawPath(path)
+            p.save()
+            p.setClipPath(path)
+            p.setPen(Qt.NoPen)
+            p.setBrush(TONGUE)
+            p.drawEllipse(QPointF(x, y + s * 0.03 + s * 0.05 * opening), s * 0.035, s * 0.03)
             p.restore()
             return
         if kind in ("o", "snore"):

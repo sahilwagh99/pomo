@@ -304,7 +304,8 @@ class MusicCard(QWidget):
         if hit in ("previous", "toggle", "next"):
             self.ctrl.media_command(hit)
         elif hit == "pomo":
-            self.pomo.poke()
+            anchor = self._pomo_anchor()
+            self.pomo.poke(((pos.x() - anchor.x()) / POMO_SIZE, (pos.y() - anchor.y()) / POMO_SIZE))
 
     def keyPressEvent(self, event) -> None:
         key = event.key()
