@@ -41,7 +41,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 - **Gaming mode.** With a game in front, the timer turns into a readout of FPS, GPU and CPU use and temperatures. No timers while you play.
 - **Editable time.** Double-click the time and type `30`, `45:00` or `1:30:00`, or scroll over it to add or remove minutes.
 - **Pomodoro turns.** Dots show your place in the cycle before the long break, and *3/8 today* tracks your daily goal.
-- **Alerts when a session ends:** a Windows notification, a sound (four built in), a pop-up card with *Start break* / *Skip* and a one-tap *How was that?*, and a soft glow on the timer.
+- **Alerts when a session ends:** a Windows notification, a sound (four built in), a pop-up card with *Pause* / *Skip* (sessions flow on by themselves, so the timer doesn't wait for you) and a one-tap *How was that?*, and a soft glow on the timer.
 - **Pomo helps you focus.** It learns your best session length from one-tap ratings, gives you a side-eye when YouTube sneaks into a focus session, lets you park stray thoughts with a hotkey, and pauses when you step away.
 - **"Where was I?" after breaks.** When a break ends, Pomo shows your task, the window you were working in, what your agents did while you were away and your parked thoughts. One click brings that window back to the front.
 - **Sessions named for you.** Pomo picks up the project and git branch open in your editor and offers it as the session's task, so the dashboard shows focus per project with no typing.
@@ -195,7 +195,7 @@ When a break ends, the card tells you where you left off:
 - **what your coding agents did while you were away** (*api finished and changed 4 files, web is waiting for you*),
 - **your parked thoughts**, and a review your agent left you, if there is one.
 
-**Back to VS Code** starts your focus session and brings that window back to the front in one click. *Start here* just starts the session. You get the same card if you skip a break. Turn it off with *When a break ends* in *Settings > Focus*.
+Your focus session has already started by then, so **Back to VS Code** just brings that window back to the front. With auto-start off in *Settings > Timer*, it starts the session too, and *Start here* just starts it. You get the same card if you skip a break. Turn it off with *When a break ends* in *Settings > Focus*.
 
 ### Sessions named after your project
 
