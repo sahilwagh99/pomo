@@ -131,7 +131,7 @@
         <li><b>A study coach</b>A path of small steps toward one goal, "just 10 minutes" to start, and a study log in English.</li>
         <li><b>Learn it for real</b>A curious question before each step, Teach Pomo after it, and review cards that come back over days.</li>
         <li><b>Focus training</b>A focus ladder that grows your sessions, 90 seconds to ride out an urge, and Pomo reading beside you.</li>
-        <li><b>Your path as a game</b>Focus earns XP and levels, your path becomes a skill tree, the big picture maps how your steps connect, and a focus wallpaper gives your desktop a calm landscape while you work.</li>
+        <li><b>Your path as a game</b>Focus earns XP and levels, your path becomes a skill tree, the big picture maps how your steps connect, and a focus wallpaper gives your desktop a calm landscape while you work, a new one every few minutes if you like.</li>
         <li><b>Habits, with a rank to earn</b>Track your habits month by month (or import them from Excel), and climb eight ranked medals by keeping them.</li>
         <li><b>App lock</b>Games and other apps you lock are put away while you focus.</li>
         <li><b>Ultra focus</b>Pomo powers up, and the apps you drag in stay blocked until you power down.</li>
@@ -320,8 +320,8 @@
       <p>Your milestones as islands along a road, with Pomo sitting on today's step (<i>Study &gt; Big picture</i>, or the tab next to the skill tree). With an AI key, Pomo draws how your steps connect: a short summary of the path, what each step lets you do, and arrows between steps that help each other. Click a step to see what it builds on and what it leads to. It's drawn once and kept; <b>Redraw</b> after you change your path. Drawing it sends your goal and your milestones' and steps' names to your AI provider.</p>
       <figure class="shot"><img src="skill_tree.png" alt="The skill tree at level 23, with Read a CSV unlocking in a burst of petals and Pomo beside today's step; and the big picture, with milestones as islands, arrows between connected steps and what Group and summarise leads to" width="1412" height="688" loading="lazy"></figure>
       <h3>Focus wallpaper</h3>
-      <p>Turn it on in <i>Settings &gt; Focus</i>. When a focus session starts, your desktop wallpaper becomes a calm landscape in your theme's colors (a soft dawn, or a moonlit night on dark themes), with nothing written on it. When the session ends, a break starts or Pomo quits, each monitor gets its own wallpaper back. Pomo notes your wallpaper before changing anything, so if Pomo or your PC stops mid-session, it comes back the next time Pomo starts; if you pick a new wallpaper while focusing, that one stays. A slideshow or Windows Spotlight is left alone.</p>
-      <figure class="shot"><img src="focus_wallpaper.png" alt="The focus wallpaper in a light and a dark theme: soft hills fading into mist under a low sun, and under the moon and stars" width="1494" height="448" loading="lazy"></figure>
+      <p>Turn it on in <i>Settings &gt; Focus</i>. When a focus session starts, your desktop wallpaper becomes a calm landscape in your theme's colors (a soft dawn, or a moonlit night on dark themes), with nothing written on it. There are seven scenes: misty hills, a mountain lake, a quiet sea, a pine forest, desert dunes, the northern lights and a city at dusk. Pick one under <i>Scene</i>, or leave it on <b>Change by itself</b>: each session starts with the next scene, and it moves on every 10 minutes of focus (or as often as you set, or once a session). When the session ends, a break starts or Pomo quits, each monitor gets its own wallpaper back. Pomo notes your wallpaper before changing anything, so if Pomo or your PC stops mid-session, it comes back the next time Pomo starts; if you pick a new wallpaper while focusing, that one stays. A slideshow or Windows Spotlight is left alone.</p>
+      <figure class="shot"><img src="focus_wallpaper.png" alt="The focus wallpaper's seven scenes: misty hills, a mountain lake, a quiet sea by moonlight, a pine forest, desert dunes, the northern lights, a city at dusk and the lake at night" width="1494" height="422" loading="lazy"></figure>
     </section>
 
     <section id="ultra" data-title="Ultra focus">
@@ -475,6 +475,9 @@
       <p>Pomo has twenty-one outfits. Four are earned in the focus garden and three with daily quests. Choose one under <i>Pomo's outfit</i> in <i>Settings &gt; Appearance</i> or in the right-click menu.</p>
       <figure class="shot"><img src="wardrobe.png" alt="All twenty-one outfits" width="1144" height="570" loading="lazy"></figure>
       <p><b>Pomo dresses for what you're doing:</b> a sweatband while you focus, a sun hat on breaks, a hard hat while your agents work, headphones when music plays, a beret in Ask Pomo, glasses on the dashboard, a party hat in Petal Catch and a nightcap when the timer's been idle. Your own pick shows the rest of the time. Turn it off in <i>Settings &gt; Appearance</i>.</p>
+      <h3>Lighting sync</h3>
+      <p>Your RGB keyboard, mouse and anything else with lights can glow in Pomo's colors. Turn on <i>Lighting</i> in <i>Settings &gt; Appearance</i>: focus is steady in your focus color and pulses softly in the last minute, a break breathes in its color, a pause dims it, and a finished session flashes the next one's color. Between sessions, when you turn it off and when Pomo quits, each device gets its own effect back.</p>
+      <p>It works through <a href="https://openrgb.org">OpenRGB</a>, which supports most brands, and Pomo sets it up: <b>Install OpenRGB</b> installs it with winget (Windows asks for permission once), and while the sync is on Pomo starts OpenRGB with its SDK server, waiting in the tray. If OpenRGB is already open without its server, Pomo leaves it be and tells you where to turn the server on. The status line shows what it's lighting. Pomo never writes to a device itself, and a device with only a "Static" mode gets each color once, without animation. If a maker's own app keeps taking the lights back, close it while you focus.</p>
     </section>
 
     <section id="agents" data-title="Coding agents">
@@ -582,9 +585,9 @@
         <table>
           <tr><th>Tab</th><th>What you can change</th></tr>
           <tr><td>Timer</td><td>Focus, short and long break lengths; long break interval; daily goal; auto-start for breaks and for focus</td></tr>
-          <tr><td>Focus</td><td>Session ratings, cheering, away detection, the distraction check-in, quiet focus, the break card, "Where was I?", naming sessions after your project, daily quests, the morning card, starting small, the study log, app lock, the learning loop, Study with Pomo, the focus ladder, the focus wallpaper, your habit rank on the timer, the habit reminder</td></tr>
+          <tr><td>Focus</td><td>Session ratings, cheering, away detection, the distraction check-in, quiet focus, the break card, "Where was I?", naming sessions after your project, daily quests, the morning card, starting small, the study log, app lock, the learning loop, Study with Pomo, the focus ladder, the focus wallpaper and its scene, your habit rank on the timer, the habit reminder</td></tr>
           <tr><td>Alerts</td><td>Notifications, pop-up card, sound, volume, repeats, idle reminder</td></tr>
-          <tr><td>Appearance</td><td>Theme, timer style, show Pomo, outfit, dressing for what you're doing, tucking the island away, orb size, opacity, always on top, colors</td></tr>
+          <tr><td>Appearance</td><td>Theme, timer style, show Pomo, outfit, dressing for what you're doing, tucking the island away, orb size, opacity, always on top, colors, lighting sync, its brightness and starting OpenRGB</td></tr>
           <tr><td>Agents</td><td>Connect Claude Code, Codex CLI and Gemini CLI; reviews; approvals and wait times; finish notifications; answering questions; replies; break suggestions</td></tr>
           <tr><td>AI</td><td>Provider, model and keys for Ask Pomo; the day review; who hears you when you talk; reading replies aloud and the voice</td></tr>
           <tr><td>Shortcuts</td><td>Global shortcuts on or off, and each key combination</td></tr>
@@ -655,7 +658,8 @@ pomodoro/learnloop.py       the learning loop and focus ladder: review-card timi
 pomodoro/learn_windows.py   Curious first, Teach Pomo, review cards and Ride the urge
 pomodoro/skills.py          XP and levels, and the big picture's request to the AI
 pomodoro/skill_windows.py   the skill tree and the big picture
-pomodoro/wallpaper.py       the focus wallpaper, and your own wallpaper back after
+pomodoro/wallpaper.py       the focus wallpaper: seven scenes, and your own wallpaper back after
+pomodoro/rgb.py             lighting sync: RGB keyboards and mice in Pomo's colors, through OpenRGB
 pomodoro/habits.py          the habit tracker: daily matches, the rank ladder, the month, Excel import
 pomodoro/medals.py          the rank medals, and the rank's arc and bar
 pomodoro/habit_window.py    the habit tracker window and the habit editor

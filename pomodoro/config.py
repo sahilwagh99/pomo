@@ -232,7 +232,17 @@ class Settings:
     xp_today: int = 0
     tree_seen: list[str] = field(default_factory=list)  # steps whose unlock the skill tree already celebrated
     path_map: dict = field(default_factory=dict)        # the big picture: summary, what each step is for, links
-    focus_wallpaper: bool = False   # while you focus, today's step on your desktop wallpaper
+    focus_wallpaper: bool = False   # while you focus, a calm scene on your desktop wallpaper
+    wallpaper_scene: str = "auto"   # a scene key from wallpaper.SCENES, or "auto": they take turns
+    wallpaper_every_min: int = 10   # on "auto", a new scene every this many minutes of focus (0 = per session)
+    wallpaper_next: int = 0         # on "auto", where the next session starts in the list
+
+    # Lighting sync: your RGB keyboard and mouse in Pomo's colors, through OpenRGB (see rgb.py)
+    rgb_sync: bool = False
+    rgb_brightness: int = 100       # percent
+    rgb_launch: bool = True         # start OpenRGB with its server (in the tray) when it isn't running
+    rgb_host: str = "127.0.0.1"     # OpenRGB's SDK server
+    rgb_port: int = 6742
 
     # Habits, and the rank you earn by keeping them (see habits.py)
     habits: list[dict] = field(default_factory=list)  # {"id", "name", "goal" (days a month), "since", "until"}
