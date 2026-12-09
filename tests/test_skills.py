@@ -14,7 +14,7 @@ from PySide6.QtGui import QColor, QIcon, QImage
 from pomodoro import skills, studypath
 from pomodoro.config import Settings
 from pomodoro.theme import theme_for
-from pomodoro.wallpaper import FocusWallpaper, render
+from pomodoro.wallpaper import AUTO, SCENES, FocusWallpaper, render, scene_for
 
 DAY = date(2026, 10, 29)
 
@@ -215,6 +215,29 @@ class WallpaperTests(unittest.TestCase):
         image = render(theme_for("dark"), QSize(1280, 720))
         self.assertEqual((image.width(), image.height()), (1280, 720))
         self.assertNotEqual(image.pixelColor(640, 360), image.pixelColor(10, 10))
+
+    def test_every_scene_draws_in_every_kind_of_theme(self):
+        for scene in SCENES:
+            for key in ("light", "dark"):
+                with self.subTest(scene=scene, theme=key):
+                    image = render(theme_for(key), QSize(960, 540), scene)
+                    self.assertEqual((image.width(), image.height()), (960, 540))
+                    top, bottom = image.pixelColor(480, 5), image.pixelColor(480, 530)
+                    self.assertNotEqual(top, bottom)  # a sky and something under it
+        a = render(theme_for("light"), QSize(800, 450), "sea")
+        self.assertEqual(a, render(theme_for("light"), QSize(800, 450), "sea"))  # the same each time
+        self.assertNotEqual(a, render(theme_for("light"), QSize(800, 450), "city"))
+
+    def test_scenes_take_turns(self):
+        keys = list(SCENES)
+        self.assertEqual(scene_for("lake", 3, 9999, 10), "lake")  # one you picked stays
+        self.assertEqual(scene_for(AUTO, 0, 0, 10), keys[0])
+        self.assertEqual(scene_for(AUTO, 0, 599, 10), keys[0])
+        self.assertEqual(scene_for(AUTO, 0, 600, 10), keys[1])
+        self.assertEqual(scene_for(AUTO, 2, 1200, 10), keys[4])
+        self.assertEqual(scene_for(AUTO, len(keys) - 1, 600, 10), keys[0])  # round again
+        self.assertEqual(scene_for(AUTO, 1, 5000, 0), keys[1])  # 0: one scene a session
+        self.assertEqual(scene_for("gone", 0, 0, 10), keys[0])  # an old setting: back to taking turns
 
 
 class WindowTests(unittest.TestCase):

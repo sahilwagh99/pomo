@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QSystemTrayIcon
 
 from . import APP_NAME, APP_VERSION, agent_hooks, audio, claude_hooks, garden, insights, keystore, media, planner
 from . import applock, learnloop, providers, quests, reviews, room, soundscapes, studylog, studypath, ultra, updater
-from . import habits, medals, notes, skills, wallpaper
+from . import habits, medals, notes, rgb, skills, wallpaper
 from .agents import EDIT_TOOLS, AgentHub, Approval
 from .config import FOCUS_SOUNDS, HOTKEYS, OUTFITS, Settings
 from .hotkeys import GlobalHotkeys
@@ -185,6 +185,8 @@ class PomoApp(QObject):
         self.path_map_window = None
         self._xp_news: tuple[int, bool] | None = None  # XP the last focus session earned, and if it levelled up
         self.wallpaper = wallpaper.FocusWallpaper(data_dir / "wallpaper.json", self.cache_dir)
+        self._scene_start = self.settings.wallpaper_next  # where this session starts in the scenes, on "auto"
+        self.lights = rgb.LightSync()  # your RGB keyboard and mouse in Pomo's colors, through OpenRGB
         if self.settings.xp < 0:  # XP is new: count what you've already done
             self.settings.xp = skills.starting_xp(self.storage.lifetime_focus_sec(), self.settings.study_path)
             self.settings.save(self.settings_path)
@@ -272,6 +274,7 @@ class PomoApp(QObject):
         QTimer.singleShot(600, self.stickies.restore)  # your sticky notes, back where you left them
         QTimer.singleShot(3000, self.gaming.start)     # watching for games starts once the timer is up
         self.wallpaper.restore()  # Pomo stopped mid-session last time: your own wallpaper back
+        self._sync_lights()
         if self.settings.ultra_on:  # still Ultra from before: powered up, apps blocked
             self._sync_ultra_look()
             self.applock.refresh()
@@ -603,10 +606,26 @@ class PomoApp(QObject):
         if screen is not None:  # in real pixels, so it stays crisp
             ratio = screen.devicePixelRatio()
             size = QSize(round(screen.size().width() * ratio), round(screen.size().height() * ratio))
-        key = f"{self.theme.key}|{size.width()}x{size.height()}"
+        scene = wallpaper.scene_for(s.wallpaper_scene, self._scene_start, e.elapsed, s.wallpaper_every_min)
+        key = f"{self.theme.key}|{self.theme.focus}|{self.theme.short}|{size.width()}x{size.height()}|{scene}"
         if key == self.wallpaper.showing:
             return
-        self.wallpaper.show(wallpaper.render(self.theme, size), key)
+        self.wallpaper.show(wallpaper.render(self.theme, size, scene), key)
+
+    def _next_scene(self) -> None:
+        """A fresh focus session: on "auto", it starts with the scene after the last session's."""
+        s = self.settings
+        self._scene_start = s.wallpaper_next
+        if s.focus_wallpaper and s.wallpaper_scene == wallpaper.AUTO:
+            s.wallpaper_next = (s.wallpaper_next + 1) % len(wallpaper.SCENES)
+            self.save_settings()
+
+    def _sync_lights(self) -> None:
+        """Lighting sync: your RGB devices in the timer's colors while it runs, your own effects otherwise."""
+        s, e = self.settings, self.engine
+        self.lights.configure(s.rgb_sync, s.rgb_host, s.rgb_port, s.rgb_brightness, s.rgb_launch)
+        state = {State.RUNNING: "running", State.PAUSED: "paused", State.FINISHED: "finished"}.get(e.state, "idle")
+        self.lights.show(rgb.look_for(e.mode.value, state, e.remaining, self.theme) if s.rgb_sync else None)
 
     def open_study_log(self) -> None:
         if self.study_log is None:
@@ -1290,6 +1309,7 @@ class PomoApp(QObject):
         self._sync_presence()
         self._sync_focus_sound()
         self._sync_wallpaper()
+        self._sync_lights()
         self._taskbar_dismissed = False
         self._sync_taskbar()
         if self.taskbar is not None:
@@ -1628,6 +1648,10 @@ class PomoApp(QObject):
             self._update_tray()
             self._refresh_taskbar()
             self._maybe_cheer()
+            if self.settings.focus_wallpaper and self.engine.mode is Mode.FOCUS:
+                self._sync_wallpaper()
+            if self.settings.rgb_sync:
+                self._sync_lights()
 
     def _maybe_cheer(self) -> None:
         """Halfway, 5 minutes left, the last minute: a few warm words from Pomo, once each per session."""
@@ -1693,11 +1717,13 @@ class PomoApp(QObject):
                 self._focus_paused = False  # a fresh session, not a resumed one
                 self._cheered = set()
                 self._starter, self._starter_pending = self._starter_pending, False
+                self._next_scene()
                 QTimer.singleShot(0, self._offer_project_task)
                 QTimer.singleShot(700, self._maybe_curious)
         if not focusing and self.whisper is not None:
             self.whisper.fade_out()
         self._sync_wallpaper()
+        self._sync_lights()
         if e.mode is Mode.FOCUS and e.state is State.PAUSED and prev_state is State.RUNNING:
             self._focus_paused = True
         if (e.mode.is_break and e.state is State.RUNNING and not (prev_mode.is_break and prev_state is State.RUNNING)
@@ -3008,6 +3034,7 @@ class PomoApp(QObject):
             self.chat.shutdown()
         self.engine.shutdown()
         self.wallpaper.shutdown()  # your own wallpaper back before Pomo goes
+        self.lights.shutdown()     # and your own lighting
         self.settings.cycle_index = self.engine.cycle_index
         self.settings.cycle_date = date.today().isoformat()
         self._save_timer.stop()
