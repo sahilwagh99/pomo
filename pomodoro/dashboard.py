@@ -686,7 +686,7 @@ class Dashboard(QWidget):
         waiting = self.ctrl.settings.reviews
         if waiting:
             items = [f"<b>{escape(r['project'])}</b> &middot; {escape(reviews.summary(r))}" for r in reversed(waiting[-4:])]
-            text += "<br><br>Waiting for your review (right-click the timer to start one):<br>" + "<br>".join(items)
+            text += "<br><br>Waiting for your review (start one from the Agents tab in Pomo's panel):<br>" + "<br>".join(items)
         self.agent_live.setText(text)
 
     def _refresh_today(self, today: Summary, color: QColor) -> None:

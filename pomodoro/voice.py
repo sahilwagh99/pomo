@@ -1,4 +1,4 @@
-"""Talk to Pomo: push-to-talk questions, and an optional soft voice reading the replies.
+"""Talk to Pomo: push-to-talk questions, and an optional voice reading the replies.
 
 Hold the talk shortcut (or the mic button in Ask Pomo) and speak; let go and Pomo asks your
 question for you. What you said becomes text one of three ways:
@@ -6,7 +6,9 @@ question for you. What you said becomes text one of three ways:
   OpenAI    OpenAI's transcription, with your OpenAI key (more accurate)
   Gemini    a Gemini model, with your Gemini key
 "Automatic" uses the provider Ask Pomo already talks to when it can listen (OpenAI or Gemini),
-and this PC otherwise. Replies are read with a Windows voice, on this PC.
+and this PC otherwise. Replies are read with a Windows voice, on this PC. Pomo's own voice is that
+voice made cute: a higher, sing-song pitch from the speech engine, then the sound itself lifted a
+little (read faster, so it sounds smaller and younger) and softened, all on this PC.
 
 Windows' speech engines are reached through Windows PowerShell's System.Speech, so Pomo needs
 no extra packages; each job is a short-lived, windowless PowerShell process.
@@ -14,18 +16,23 @@ no extra packages; each job is a short-lived, windowless PowerShell process.
 from __future__ import annotations
 
 import base64
+import queue
 import re
 import subprocess
 import sys
+import textwrap
 import threading
 import time
+import wave
+from array import array
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from PySide6.QtCore import QObject, QPointF, QRect, QRectF, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from .audio import Recorder, loudness
+from .audio import ClipPlayer, Recorder, loudness, read_wav
 from .providers import model_for, provider
 
 CREATE_NO_WINDOW = 0x08000000
@@ -35,6 +42,11 @@ MIN_SPEECH_S = 0.4
 SILENT_LEVEL = 0.015
 SPEECH_LEVEL = 0.08      # louder than this counts as talking
 QUIET_END_S = 1.6        # click-to-talk ends after this long quiet, once you've said something
+CUTE_LIFT = 1.12         # the cute voice is played this much faster: higher, smaller, younger
+CUTE_PITCH = (60, 30, 50, 35)  # % above the voice's own pitch, sentence by sentence: a little sing-song
+CUTE_BREAK_MS = 140      # a breath between sentences
+SOFTEN = 0.8             # a gentle low-pass that takes the buzzy edge off the lifted voice
+FIRST_PIECE, PIECE = 140, 320  # characters read per piece: a short first one, so Pomo starts talking soon
 
 
 def _powershell(script: str, timeout: float) -> str:
@@ -186,6 +198,62 @@ def speakable(markdown: str) -> str:
     return re.sub(r"\s*\n\s*", ". ", text.strip()).replace("..", ".")[:4000]
 
 
+def sentences(text: str) -> list[str]:
+    """Text as sentences, none longer than a piece."""
+    out = []
+    for part in re.split(r"(?<=[.!?\u2026])\s+", text):
+        part = part.strip()
+        if part:
+            out.extend(textwrap.wrap(part, PIECE) or [part])
+    return out
+
+
+def pieces(text: str, first: int = FIRST_PIECE, size: int = PIECE) -> list[list[str]]:
+    """Sentences grouped into the pieces Pomo reads one after another, the first one short."""
+    groups: list[list[str]] = []
+    group: list[str] = []
+    length = 0
+    for sentence in sentences(text):
+        limit = first if not groups else size
+        if group and length + len(sentence) > limit:
+            groups.append(group)
+            group, length = [], 0
+        group.append(sentence)
+        length += len(sentence) + 1
+    if group:
+        groups.append(group)
+    return groups
+
+
+def cute_markup(group: list[str], start: int = 0) -> str:
+    """SSML for one piece in the cute voice: each sentence pitched a little differently, a breath after each,
+    and a bright lift on anything that ends in ! or ?."""
+    out = []
+    for k, sentence in enumerate(group):
+        pitch = max(CUTE_PITCH) if sentence.endswith(("!", "?")) else CUTE_PITCH[(start + k) % len(CUTE_PITCH)]
+        out.append(f"<prosody pitch='+{pitch}%'>{escape(sentence)}</prosody><break time='{CUTE_BREAK_MS}ms'/>")
+    return "".join(out)
+
+
+def lift(samples: array, factor: float = CUTE_LIFT, soften: float = SOFTEN) -> array:
+    """The voice played a little faster (higher, and smaller-sounding), with its buzzy edge softened."""
+    n = len(samples)
+    if n < 2 or factor <= 0:
+        return array("h", samples)
+    m = int((n - 1) / factor) + 1
+    out = array("h", bytes(2 * m))
+    y = float(samples[0])
+    x = 0.0
+    for i in range(m):
+        k = int(x)
+        a = samples[k]
+        v = a + (samples[k + 1] - a) * (x - k) if k + 1 < n else a
+        y += soften * (v - y)
+        out[i] = int(y)
+        x += factor
+    return out
+
+
 def list_voices() -> list[tuple[str, str]]:
     """Installed Windows voices: (name, 'Female · en-US')."""
     if sys.platform != "win32":
@@ -208,72 +276,165 @@ $s.GetInstalledVoices() | Where-Object Enabled | ForEach-Object { 'VOICE:' + $_.
 
 
 class Speaker(QObject):
-    """Reads text aloud with a Windows voice, one reply at a time (a new one cuts the last one off)."""
+    """Reads text aloud with a Windows voice, one reply at a time (a new one cuts the last one off).
+
+    The voice renders a piece at a time into short sound files on this PC, in a windowless
+    PowerShell. Each piece plays as soon as it's ready while the next one renders, so a long
+    reply starts at once. The files are deleted the moment they're read."""
 
     started = Signal()
     finished = Signal()
+    _began = Signal(int)
+    _ended = Signal(int)
 
     def __init__(self, cache_dir: Path, parent: QObject | None = None):
         super().__init__(parent)
         self.cache_dir = cache_dir
         self._proc: subprocess.Popen | None = None
+        self._player: ClipPlayer | None = None
         self._lock = threading.Lock()
         self._token = 0
+        self._busy = False
+        self._began.connect(self._on_began)  # queued from the reading threads to this one
+        self._ended.connect(self._on_ended)
 
     @property
     def speaking(self) -> bool:
-        return self._proc is not None and self._proc.poll() is None
+        return self._busy
 
-    def speak(self, text: str, voice: str = "", volume: int = 80) -> None:
+    def speak(self, text: str, voice: str = "", volume: int = 80, cute: bool = True) -> None:
         text = speakable(text)
         self.stop()
         if not text or sys.platform != "win32":
             return
-        self._token += 1
-        token = self._token
-        path = self.cache_dir / f"speak_{token}.txt"  # its own file: an older one's cleanup can't touch it
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        groups = pieces(text)
+        with self._lock:
+            self._token += 1
+            token = self._token
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        bases = [self.cache_dir / f"speak_{token}_{i}" for i in range(len(groups))]  # its own files
+        done = 0
+        for base, group in zip(bases, groups):
+            body = cute_markup(group, done) if cute else " ".join(group)
+            base.with_suffix(".txt").write_text(body, encoding="utf-8")
+            done += len(group)
         chosen = f"try {{ $s.SelectVoice({_quote(voice)}) }} catch {{ }}" if voice else (
             "$soft = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Gender -eq 'Female' } "
             "| Select-Object -First 1\nif ($soft) { $s.SelectVoice($soft.VoiceInfo.Name) }")
+        say = ("$s.SpeakSsml(\"<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='$lang'>\""
+               " + $text + '</speak>')") if cute else "$s.Speak($text)"
         script = f"""
 Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
 {chosen}
 $s.Rate = -1
-$s.Volume = {max(0, min(100, int(volume)))}
-$s.Speak([IO.File]::ReadAllText({_quote(path)}, [Text.Encoding]::UTF8))
+$s.Volume = 100
+$lang = $s.Voice.Culture.Name
+$fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(22050, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+$i = 0
+foreach ($base in @({", ".join(_quote(b) for b in bases)})) {{
+  $text = [IO.File]::ReadAllText($base + '.txt', [Text.Encoding]::UTF8)
+  $s.SetOutputToWaveFile($base + '.wav', $fmt)
+  try {{ {say} }} catch {{ }}
+  $s.SetOutputToNull()
+  [Console]::Out.WriteLine('READY:' + $i)
+  [Console]::Out.Flush()
+  $i++
+}}
 """
         encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
         try:
             proc = subprocess.Popen(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                  "-EncodedCommand", encoded],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW)
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW)
         except OSError:
+            _forget(bases)
             return
+        player = ClipPlayer()
         with self._lock:
-            self._proc = proc
-        self.started.emit()
-        threading.Thread(target=self._wait, args=(proc, token, path), daemon=True).start()
+            self._proc, self._player = proc, player
+        self._busy = True
+        threading.Thread(target=self._read, args=(proc, player, token, bases, max(0, min(100, int(volume))), cute),
+                         name="pomo-voice", daemon=True).start()
 
-    def _wait(self, proc: subprocess.Popen, token: int, path: Path) -> None:
-        proc.wait()
+    def _read(self, proc: subprocess.Popen, player: ClipPlayer, token: int, bases: list[Path],
+              volume: int, cute: bool) -> None:
+        """Pick up each piece as it's rendered and hand it to the player."""
+        clips: queue.Queue = queue.Queue()
+        threading.Thread(target=self._play, args=(clips, player, token, volume), name="pomo-voice-out",
+                         daemon=True).start()
         try:
-            path.unlink(missing_ok=True)  # Pomo's words don't stay on disk
-        except OSError:
+            for line in proc.stdout:
+                line = line.decode("ascii", errors="replace").strip()
+                if player.stopped:
+                    break
+                if not line.startswith("READY:") or not line[6:].isdigit() or int(line[6:]) >= len(bases):
+                    continue
+                wav = bases[int(line[6:])].with_suffix(".wav")
+                try:
+                    samples, rate = read_wav(wav.read_bytes())
+                except (OSError, ValueError, EOFError, wave.Error):
+                    continue
+                finally:
+                    _forget([bases[int(line[6:])]])
+                clips.put((lift(samples) if cute else samples, rate))
+        except (OSError, ValueError):
             pass
-        if token == self._token:
-            self.finished.emit()  # queued to the UI thread
+        finally:
+            clips.put(None)
+            if player.stopped and proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            _forget(bases)  # whatever is left: Pomo's words don't stay on disk
+
+    def _play(self, clips: queue.Queue, player: ClipPlayer, token: int, volume: int) -> None:
+        began = False
+        try:
+            while True:
+                clip = clips.get()
+                if clip is None or player.stopped:
+                    break
+                if not began:
+                    began = True
+                    self._began.emit(token)
+                try:
+                    player.play(clip[0], clip[1], volume / 100)
+                except OSError:  # no sound device: stay quiet
+                    player.stop()
+        finally:
+            self._ended.emit(token)
+
+    def _on_began(self, token: int) -> None:
+        if token == self._token and self._busy:
+            self.started.emit()
+
+    def _on_ended(self, token: int) -> None:
+        if token == self._token and self._busy:
+            self._busy = False
+            self.finished.emit()
 
     def stop(self) -> None:
         with self._lock:
             proc, self._proc = self._proc, None
-            self._token += 1  # its waiting thread stays quiet: this is the one "finished"
+            player, self._player = self._player, None
+            self._token += 1  # its threads stay quiet now: this is the one "finished"
+        if player is not None:
+            player.stop()
         if proc is not None and proc.poll() is None:
             proc.kill()
+        if self._busy:
+            self._busy = False
             self.finished.emit()
+
+
+def _forget(bases: list[Path]) -> None:
+    for base in bases:
+        for suffix in (".txt", ".wav"):
+            try:
+                base.with_suffix(suffix).unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 # ------------------------------------------------------------- the listen card

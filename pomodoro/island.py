@@ -16,7 +16,7 @@ from PySide6.QtCore import QEasingCurve, QLineF, QPoint, QPointF, QRect, QRectF,
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QToolTip, QWidget
 
-from . import habits, medals
+from . import agent_mochi, habits, medals
 from .engine import State
 from .icons import draw_glyph
 from .music_card import now_playing_tip, paint_cover, songs_left_text
@@ -38,6 +38,11 @@ PAD = 30                         # room for spring overshoot and the shadow
 FRAME_MS = 33                    # while Pomo moves
 CALM_FRAME_MS = 125              # while he only breathes
 GROOVE_FRAME_MS = 50             # while he only sways to music
+MOCHI_MAX = 4                    # agents' mochis on the pill (the rest show as "+2")
+MOCHI_STEP = 21.0                # each mochi widens the pill this much...
+MOCHI_SIZE = 17.0
+MOCHI_X = 48.0                   # ...and the first sits here, right after Pomo
+MORE_W = 16.0                    # room for the "+2"
 OPEN_DELAY_MS = 120
 CLOSE_DELAY_MS = 450
 PIN_AFTER_SESSION = 5.0
@@ -54,7 +59,7 @@ TIPS = {
     "ultra": "Ultra focus: block your distractions, and Pomo powers up",
     "settings": "Settings",
     "pomo": "Pomo, your focus buddy. Poke him!",
-    "time": "Double-click to type a time, scroll to adjust",
+    "time": "Double-click to type a time, scroll to adjust,\nright-click for everything else",
     "m_prev": "Previous",
     "m_next": "Next",
 }
@@ -97,6 +102,8 @@ class IslandWidget(QWidget):
         self._presence = 1.0
         self._expand = 0.0
         self._music = 0.0  # 0 = no music row, 1 = the now-playing row is shown
+        self._crew_w = 0.0  # how much wider the pill is for the agents' mochis
+        self.crew = agent_mochi.Crew()
         self._hover = False
         self._menu_open = False
         self._editing = False
@@ -120,6 +127,7 @@ class IslandWidget(QWidget):
         self._presence_anim = self._animation(lambda v: self._set("_presence", float(v)))
         self._expand_anim = self._animation(lambda v: self._set("_expand", float(v)))
         self._music_anim = self._animation(lambda v: self._set("_music", float(v)))
+        self._crew_anim = self._animation(lambda v: self._set("_crew_w", float(v)))
         self._open_timer = self._single_shot(OPEN_DELAY_MS, lambda: self._set_hover(True))
         self._close_timer = self._single_shot(CLOSE_DELAY_MS, lambda: self._set_hover(False))
         self._tip_timer = self._single_shot(600, self._show_tip)
@@ -187,6 +195,7 @@ class IslandWidget(QWidget):
         """The compact pill, in screen coordinates: the panel drops down from here."""
         p, _ = self._presence, self._expand
         bw, bh, _br = (_lerp(a, b, p) for a, b in zip(SLIVER, GAMING if self._gaming() else COMPACT))
+        bw += self._crew_w * p
         local = QRectF((self.width() - bw) / 2, 0.0, bw, max(bh, 12.0)).toRect()
         return QRect(self.mapToGlobal(local.topLeft()), local.size())
 
@@ -220,11 +229,55 @@ class IslandWidget(QWidget):
         music = 1.0 if self._music_shown() else 0.0
         for anim, current, target in ((self._presence_anim, self._presence, presence),
                                       (self._expand_anim, self._expand, expand),
-                                      (self._music_anim, self._music, music)):
+                                      (self._music_anim, self._music, music),
+                                      (self._crew_anim, self._crew_w, self._crew_width())):
             running_to = anim.endValue() if anim.state() == QVariantAnimation.Running else None
             if running_to != target and abs(current - target) > 1e-3:
                 self._spring_to(anim, current, target)
         self.update()
+
+    def _crew(self) -> tuple[list, int]:
+        """The agent sessions whose mochis sit on the pill, in the order they started, and how many more there are."""
+        hub = getattr(self.ctrl, "agents", None)
+        if hub is None or not hub.sessions or not getattr(self.ctrl.settings, "agent_mochis", True):
+            return [], 0
+        return agent_mochi.shown(hub.sessions.values(), MOCHI_MAX)
+
+    def _crew_width(self) -> float:
+        if self._gaming():
+            return 0.0  # the gaming pill shows FPS, GPU and CPU instead
+        shown, more = self._crew()
+        return max(0.0, MOCHI_STEP * len(shown) - 4.0) + (MORE_W if more else 0.0)
+
+    def _mochi_places(self) -> list[tuple[object, QPointF, float]]:
+        """Each shown agent's mochi: (session, anchor, size), on the pill or on the open island's agent line."""
+        shown, _ = self._crew()
+        if not shown:
+            return []
+        if self._expand < 0.5 and not self._gaming():
+            rect, _ = self._pill()
+            y = rect.top() + rect.height() / 2 + 3
+            return [(s, QPointF(rect.left() + MOCHI_X + i * MOCHI_STEP, y), MOCHI_SIZE) for i, s in enumerate(shown)]
+        if self._expand > 0.5:
+            r = self._expanded_rect()  # at the end of the agent line, under the timer's buttons
+            right = r.right() - 32 - (len(shown) - 1) * 19
+            return [(s, QPointF(right + i * 19, r.top() + 108), 15.0) for i, s in enumerate(shown)]
+        return []
+
+    def _mochi_at(self, pos: QPointF) -> str | None:
+        """'mochi:<session id>' for the mochi under the pointer."""
+        if self._presence < 0.5 and self._expand < 0.5 or 0.5 <= self._expand < 0.8 or self._editing:
+            return None
+        for session, anchor, size in self._mochi_places():
+            if abs(pos.x() - anchor.x()) <= size * 0.55 and -size * 0.75 <= pos.y() - anchor.y() <= size * 0.5:
+                return f"mochi:{session.id}"
+        return None
+
+    def _mochi_session(self, hot: str | None):
+        if not hot or not hot.startswith("mochi:"):
+            return None
+        hub = getattr(self.ctrl, "agents", None)
+        return hub.sessions.get(hot[len("mochi:"):]) if hub is not None else None
 
     def _music_shown(self) -> bool:
         return self.ctrl.settings.music_controls and getattr(self.ctrl, "track", None) is not None
@@ -235,7 +288,8 @@ class IslandWidget(QWidget):
 
     def _set_hover(self, hover: bool) -> None:
         if hover and self.ctrl.settings.panel_on and not self._editing:
-            self.ctrl.open_panel(attached="island")  # the panel drops down instead of the island opening up
+            # the panel drops down instead of the island opening up: on your agents, if you came for a mochi
+            self.ctrl.open_panel(tab="agents" if self._mochi_session(self._hot) else None, attached="island")
             return
         if hover != self._hover:
             self._hover = hover
@@ -292,13 +346,23 @@ class IslandWidget(QWidget):
         if self.engine.state is State.FINISHED and not resizing:
             self.update()  # the compact ring pulses
             calm = False
+        shown, _ = self._crew()
+        self.crew.update(dt, shown)
+        busy_crew = bool(shown) and not self.crew.calm(shown)
+        if shown and not resizing and self._crew_anim.state() != QVariantAnimation.Running:
+            for _session, anchor, size in self._mochi_places():  # each mochi with its hand, sweat and "z"
+                self.update(QRectF(anchor.x() - size, anchor.y() - size * 1.3, 2 * size, size * 2).toAlignedRect())
         groove = not calm and self._pomo_on and self.pomo.is_grooving() and self.engine.state is not State.FINISHED
-        self._frames.setInterval(CALM_FRAME_MS if calm else GROOVE_FRAME_MS if groove else FRAME_MS)
+        if calm:  # mochis at work keep a gentle frame rate even while Pomo rests
+            self._frames.setInterval(GROOVE_FRAME_MS if busy_crew else CALM_FRAME_MS)
+        else:
+            self._frames.setInterval(GROOVE_FRAME_MS if groove else FRAME_MS)
 
     # --------------------------------------------------------------- geometry
     def _pill(self) -> tuple[QRectF, float]:
         p, e = self._presence, self._expand
         bw, bh, br = (_lerp(a, b, p) for a, b in zip(SLIVER, GAMING if self._gaming() else COMPACT))
+        bw += self._crew_w * p
         ew, _, er = EXPANDED
         w, h, r = _lerp(bw, ew, e), _lerp(bh, self._expanded_h(), e), _lerp(br, er, e)
         return QRectF((self.width() - w) / 2, 0.0, w, h), r
@@ -504,9 +568,10 @@ class IslandWidget(QWidget):
 
     def _paint_compact(self, p: QPainter, rect: QRectF, accent: QColor) -> None:
         e, t = self.engine, self.ctrl.theme
+        shift = self._crew_w * self._presence  # the agents' mochis sit between Pomo and everything else
         p.setFont(self._font(15, QFont.DemiBold))
         p.setPen(QColor(t.muted if e.state is State.PAUSED else t.ink))
-        p.drawText(QRectF(rect.left() + 44, rect.top(), rect.width() - 44 - 36, rect.height()),
+        p.drawText(QRectF(rect.left() + 44 + shift, rect.top(), rect.width() - 44 - 36 - shift, rect.height()),
                    Qt.AlignRight | Qt.AlignVCenter, fmt_clock(e.remaining))
         if e.state is State.FINISHED:
             accent = QColor(accent)
@@ -514,11 +579,22 @@ class IslandWidget(QWidget):
         self._ring(p, QPointF(rect.right() - 20, rect.center().y()), 7.5, 2.6, accent)
         standing = rank_shown(self.ctrl)
         if standing is not None:  # your habit rank: the little medal with its 40% arc, like the orb's
-            mc = QPointF(rect.left() + 76, rect.center().y() - 2)
+            mc = QPointF(rect.left() + 76 + shift, rect.center().y() - 2)
             ra = 12.5
             medals.paint_arc(p, QRectF(mc.x() - ra, mc.y() - ra, 2 * ra, 2 * ra), 270 - ARC_SPAN / 2, ARC_SPAN, 2.5,
                              standing, t.dark, QColor(t.danger))
             medals.paint_cached(p, mc, 8.5, standing.rank, self.devicePixelRatioF())
+        places = self._mochi_places()
+        if places:  # a little mochi for every agent: napping, sweating, hand up or waving
+            for session, anchor, size in places:
+                self.crew.paint(p, session, anchor, size)
+            _, more = self._crew()
+            if more:
+                p.setFont(self._font(10.5, QFont.DemiBold))
+                p.setPen(QColor(t.muted))
+                last = places[-1][1].x() + MOCHI_STEP / 2 - 2
+                p.drawText(QRectF(last, rect.top(), MORE_W + 4, rect.height()), Qt.AlignCenter, f"+{more}")
+            return
         signal = self.ctrl.agent_signal()
         if signal:
             # a small dot between Pomo and the time: sakura when an agent needs you, matcha while one works
@@ -566,12 +642,20 @@ class IslandWidget(QWidget):
         agent = self._agent_line()
         if agent:
             text, signal = agent
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(t.short if signal == "alert" else t.focus if signal == "busy" else t.muted))
-            p.drawEllipse(QPointF(x0 + 3, r.top() + 108), 3, 3)
+            places = self._mochi_places()
+            if places:  # the agents' mochis, at the end of the line
+                for session, anchor, size in places:
+                    self.crew.paint(p, session, anchor, size)
+                left, right = x0, places[0][1].x() - 14
+            else:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(t.short if signal == "alert" else t.focus if signal == "busy" else t.muted))
+                p.drawEllipse(QPointF(x0 + 3, r.top() + 108), 3, 3)
+                left, right = x0 + 11, x0 + 137
+            p.setFont(font)
             p.setPen(QColor(t.ink_2))
-            p.drawText(QRectF(x0 + 11, r.top() + 100, 126, 16), Qt.AlignLeft | Qt.AlignVCenter,
-                       QFontMetricsF(font).elidedText(text, Qt.ElideRight, 126))
+            p.drawText(QRectF(left, r.top() + 100, right - left, 16), Qt.AlignLeft | Qt.AlignVCenter,
+                       QFontMetricsF(font).elidedText(text, Qt.ElideRight, right - left))
 
         bar = QRectF(x0, r.top() + EXPANDED[1] - 17, r.right() - 22 - x0, 4)
         track = QColor(accent)
@@ -750,6 +834,8 @@ class IslandWidget(QWidget):
         elif name == "rank":
             standing = rank_shown(self.ctrl)
             text = habits.tip(standing) if standing is not None else ""
+        elif self._mochi_session(name) is not None:
+            text = agent_mochi.tip(self._mochi_session(name))
         else:
             text = TIPS.get(name, "")
         QToolTip.showText(QCursor.pos(), text, self)
@@ -759,7 +845,7 @@ class IslandWidget(QWidget):
             self._close_timer.stop()
             if not self._hover and not self._open_timer.isActive():
                 self._open_timer.start()
-            hot = self._button_at(pos)
+            hot = self._button_at(pos) or self._mochi_at(pos)
             if hot is None and self._on_pomo(pos):
                 hot = "pomo"
                 dx = pos.x() - self._last_move_x
@@ -805,14 +891,17 @@ class IslandWidget(QWidget):
             self._menu_open = False
             self._update_targets()
         elif event.button() == Qt.LeftButton:
-            self._pressed = self._button_at(pos) or ("pomo" if self._on_pomo(pos) else "pill")
+            self._pressed = self._button_at(pos) or self._mochi_at(pos) or ("pomo" if self._on_pomo(pos) else "pill")
 
     def mouseReleaseEvent(self, event) -> None:
         if event.button() != Qt.LeftButton or self._pressed is None:
             return
         pos = event.position()
         pressed, self._pressed = self._pressed, None
-        if pressed == "pomo" and self._on_pomo(pos):
+        if pressed.startswith("mochi:"):
+            if pressed == self._mochi_at(pos):
+                self.open_mochi(pressed[len("mochi:"):])
+        elif pressed == "pomo" and self._on_pomo(pos):
             self.interacted.emit()
             anchor, size = self._pomo_place()
             self.pomo.poke(((pos.x() - anchor.x()) / size, (pos.y() - anchor.y()) / size))
@@ -823,6 +912,12 @@ class IslandWidget(QWidget):
                 self.pin(4.0)  # a click opens it too, for touch screens
         elif pressed == self._button_at(pos):
             self._trigger(pressed)
+
+    def open_mochi(self, sid: str) -> None:
+        """A mochi was clicked: it jumps, and your agents open in the panel."""
+        self.interacted.emit()
+        self.crew.hop(sid)
+        self.ctrl.open_panel(tab="agents", attached="island")
 
     def mouseDoubleClickEvent(self, event) -> None:
         pos = event.position()

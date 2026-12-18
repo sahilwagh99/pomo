@@ -2,7 +2,7 @@
 
 When an agent finishes a turn that changed files, the change set lands here (settings.reviews).
 Pomo suggests it as your next focus task ("Review Claude's changes in api"), shows it on the
-break recap and in the right-click menu, and takes it off the list when you finish a focus
+break recap and on the panel's Agents tab, and takes it off the list when you finish a focus
 session on it. Several turns in the same project add up to one review.
 """
 from __future__ import annotations

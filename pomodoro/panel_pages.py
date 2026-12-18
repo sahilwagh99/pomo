@@ -6,7 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QPainter
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QIcon, QPainter
 from PySide6.QtWidgets import (
     QCheckBox,
     QListWidget,
@@ -172,13 +172,18 @@ class TimerPage(Page):
         for m in Mode:
             self.modes[m] = chip(m.label, lambda m=m: (ctrl.engine.switch_mode(m), self.refresh()), checkable=True)
             mode.body.addWidget(self.modes[m])
-        mode.body.addLayout(row(chip("+1 min", lambda: ctrl.engine.adjust(60)),
-                                chip("+5 min", lambda: ctrl.engine.adjust(300)), None))
+        mode.body.addLayout(row(chip("+1", lambda: ctrl.engine.adjust(60)), chip("+5", lambda: ctrl.engine.adjust(300)),
+                                chip("+10", lambda: ctrl.engine.adjust(600)), chip("\u22121", lambda: ctrl.engine.adjust(-60)),
+                                None, spacing=4))
         mode.body.addWidget(chip(f"Just {ctrl.settings.starter_min} minutes", ctrl.start_small))
         mode.body.addStretch(1)
         self.add(mode)
         plan = Card(ctrl, "Plan")
-        plan.action("chat", "Plan with Ask Pomo", ctrl.open_chat)
+        plan.action("chat", "Plan with Ask Pomo", lambda: (ctrl.panel_aside(), ctrl.open_chat()))
+        self.task_note = plan.action("notes", "This task's note", lambda: (ctrl.panel_aside(), ctrl.open_task_note()))
+        self.clear_task = plan.action("close", "Clear the task", lambda: (ctrl.clear_task(), self.refresh()))
+        self.skip_task = plan.action("skip", "Skip to the next task", lambda: (ctrl.next_planned_task(), self.refresh()))
+        self.clear_plan = plan.action("trash", "Clear the plan", lambda: (ctrl.clear_plan(), self.refresh()))
         self.plan = QListWidget()
         plan.body.addWidget(self.plan, 1)
         self.add(plan, 1)
@@ -198,6 +203,10 @@ class TimerPage(Page):
         self.plan.clear()
         for i, item in enumerate(c.settings.task_queue[:12]):
             self.plan.addItem(f"{'Now: ' if i == 0 else ''}{item['task']}  ·  {plural(item['pomodoros'], 'pomodoro')}")
+        self.task_note.setEnabled(bool(c.engine.task))
+        self.clear_task.setEnabled(bool(c.engine.task))
+        self.skip_task.setEnabled(bool(c.settings.task_queue))
+        self.clear_plan.setEnabled(bool(c.settings.task_queue))
         if not c.settings.task_queue:
             empty = QListWidgetItem("No plan yet. Ask Pomo can split your work into pomodoros.")
             empty.setFlags(Qt.NoItemFlags)
@@ -432,26 +441,38 @@ class MusicPage(Page):
 
 
 # ------------------------------------------------------------------ Agents
+MOCHI_ICON = 26  # each agent's mochi in the list
+
+
 class AgentsCard(Card):
     def __init__(self, ctrl, width: int | None = None):
         super().__init__(ctrl, "Coding agents", width)
         self.action("gear", "Agent settings", lambda: ctrl.open_settings("Agents"))
         self.list = QListWidget()
+        self.list.setIconSize(QSize(MOCHI_ICON, MOCHI_ICON))
         self.body.addWidget(self.list, 1)
 
     def refresh(self) -> None:
+        from . import agent_mochi
+
         self.list.clear()
         sessions = self.ctrl.agents.live_sessions()
         t = self.ctrl.theme
+        mochis = getattr(self.ctrl.settings, "agent_mochis", True)
         for session in sessions[:10]:
             who = f" ({session.agent_label})" if session.agent != "claude" else ""
             line = f"{session.project}{who}: {session.status_text}"
             if session.status == "working" and session.activity:
                 line += f"\n{session.activity[:60]}"
             item = QListWidgetItem(line)
-            color = {"working": t.focus, "waiting": t.short, "approval": t.short}.get(session.status, t.muted)
             item.setForeground(QColor(t.ink))
-            item.setData(Qt.DecorationRole, QColor(color))
+            if mochis:  # the same little mochi as on the timer
+                mood = agent_mochi.mood_of(session)
+                item.setIcon(QIcon(agent_mochi.pixmap(session.flavor, mood, MOCHI_ICON, self.devicePixelRatioF())))
+                item.setToolTip(agent_mochi.tip(session))
+            else:
+                color = {"working": t.focus, "waiting": t.short, "approval": t.short}.get(session.status, t.muted)
+                item.setData(Qt.DecorationRole, QColor(color))
             self.list.addItem(item)
         if not sessions:
             empty = QListWidgetItem("No coding agents running. Connect Claude Code, Codex or Gemini in Settings.")

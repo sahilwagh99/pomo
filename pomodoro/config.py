@@ -46,8 +46,8 @@ FOCUS_SOUNDS = {"off": "Off", "rain": "Rain", "cafe": "Café murmur", "brown": "
 AUTO_TASK = ("ask", "auto", "off")  # name sessions after the project in your editor
 VOICE_INPUT = ("auto", "windows", "openai", "gemini")  # who turns your voice into text
 ORB_SIZES = {"Small": 150, "Medium": 190, "Large": 230}
-THEME_KEYS = ("light", "sakura", "lavender", "peach", "mint", "lemon", "sky",
-              "dark", "blueberry", "plum", "forest", "rosewood")  # see theme.THEMES
+THEME_KEYS = ("light", "sakura", "lavender", "peach", "mint", "lemon", "sky", "coral", "hojicha", "earlgrey", "cotton",
+              "dark", "blueberry", "plum", "forest", "rosewood", "midnight", "ink", "deepsea", "pumpkin")  # see theme.THEMES
 DEFAULT_DISTRACTING = ("youtube", "netflix", "twitch", "tiktok", "instagram", "facebook", "reddit", "twitter",
                        "9gag", "prime video", "disney+", "steam")
 HOTKEYS = {  # action -> (setting, label)
@@ -98,8 +98,8 @@ class Settings:
     long_min: int = 15
     sessions_before_long: int = 4
     daily_goal: int = 8
-    auto_start_breaks: bool = True
-    auto_start_focus: bool = True   # the timer flows on: the card tells you, it doesn't wait for you
+    auto_start_breaks: bool = True  # kept for old settings files: the timer now always flows on, until you pause it
+    auto_start_focus: bool = True
     flow_set: bool = False          # 1.12 turned auto-start on for focus too, once, for copies from before
 
     # Alerts
@@ -142,13 +142,14 @@ class Settings:
     agent_reply: bool = True          # reply to Claude in Pomo when a turn ends (while you're away from the terminal)
     agent_reply_wait_s: int = 45      # how long Claude waits for that reply
     agent_reviews: bool = True        # when an agent changes files, suggest reviewing them as a focus task
+    agent_mochis: bool = True         # a little mochi for every agent, beside Pomo on the timer
     reviews: list[dict] = field(default_factory=list)  # {"project", "agent", "files", "added", "removed", "at"}
 
     # Focus helpers
     rate_sessions: bool = True         # ask "how was that?" after each focus session
     suggest_length: bool = True        # suggest a better focus length from those answers
     length_tip_date: str = ""          # last suggestion (at most one a week)
-    away_after_min: int = 5            # pause when nobody has touched the PC this long (0 = off)
+    away_after_min: int = 5            # notice when nobody has touched the PC this long (0 = off); never pauses
     focus_guard: bool = False          # notice distracting apps and sites during focus (opt-in)
     distracting: list[str] = field(default_factory=lambda: list(DEFAULT_DISTRACTING))
     quiet_focus: bool = True           # hold Pomo's non-urgent alerts until the break
@@ -178,6 +179,7 @@ class Settings:
     voice_input: str = "auto"     # auto (the chat's provider if it can listen, else this PC) | windows | openai | gemini
     voice_replies: bool = False   # Pomo reads its replies aloud
     voice_name: str = ""          # a Windows voice; "" lets Pomo pick a soft one
+    voice_cute: bool = True       # Pomo's own voice: higher, sing-song and soft (made on this PC)
 
     # AI (Ask Pomo): your own key, with the provider and model you pick
     ai_provider: str = "anthropic"    # anthropic | openai | gemini | xai | openrouter

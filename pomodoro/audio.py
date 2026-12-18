@@ -196,6 +196,53 @@ class LoopPlayer:
             kernel32.CloseHandle(event)
 
 
+class ClipPlayer:
+    """Plays short sounds once each, start to end (Pomo's voice). play() blocks the thread that calls it
+    until the sound is over; stop() from any thread cuts it off at once, and stays in force until reset()."""
+
+    def __init__(self):
+        self._stopped = threading.Event()
+
+    def reset(self) -> None:
+        self._stopped.clear()
+
+    def stop(self) -> None:
+        self._stopped.set()
+
+    @property
+    def stopped(self) -> bool:
+        return self._stopped.is_set()
+
+    def play(self, samples: array, rate: int, volume: float = 1.0) -> None:
+        if not available() or not len(samples) or self._stopped.is_set():
+            return
+        ctypes, wintypes, WAVEFORMATEX, WAVEHDR = _winmm()
+        winmm, kernel32 = ctypes.windll.winmm, ctypes.windll.kernel32
+        event = kernel32.CreateEventW(None, False, False, None)
+        hwo = ctypes.c_void_p()
+        fmt = _format(WAVEFORMATEX, rate)
+        if winmm.waveOutOpen(ctypes.byref(hwo), WAVE_MAPPER, ctypes.byref(fmt), event, 0, CALLBACK_EVENT):
+            kernel32.CloseHandle(event)
+            raise OSError("no sound device")
+        gain = max(0.0, min(1.0, volume))
+        data = scaled(samples, gain, gain)
+        buf = ctypes.create_string_buffer(data, len(data))
+        hdr = WAVEHDR()
+        hdr.lpData = ctypes.cast(buf, ctypes.c_void_p)
+        hdr.dwBufferLength = len(data)
+        size = ctypes.sizeof(WAVEHDR)
+        try:
+            winmm.waveOutPrepareHeader(hwo, ctypes.byref(hdr), size)
+            winmm.waveOutWrite(hwo, ctypes.byref(hdr), size)
+            while not hdr.dwFlags & WHDR_DONE and not self._stopped.is_set():
+                kernel32.WaitForSingleObject(event, 50)
+        finally:
+            winmm.waveOutReset(hwo)
+            winmm.waveOutUnprepareHeader(hwo, ctypes.byref(hdr), size)
+            winmm.waveOutClose(hwo)
+            kernel32.CloseHandle(event)
+
+
 class Recorder:
     """Records the default microphone on a background thread: start(), then stop() for the WAV bytes."""
 

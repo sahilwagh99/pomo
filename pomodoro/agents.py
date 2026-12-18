@@ -49,6 +49,18 @@ def project_name(cwd: str, agent: str = "claude") -> str:
     return name or {"codex": "Codex", "gemini": "Gemini CLI"}.get(agent, "Claude Code")
 
 
+MOCHI_FLAVORS = 8  # how many agent_mochi.FLAVORS there are
+
+
+def free_flavor(taken) -> int:
+    """The first mochi flavor no running session has (they repeat only past eight agents)."""
+    taken = list(taken)
+    for i in range(MOCHI_FLAVORS):
+        if i not in taken:
+            return i
+    return len(taken) % MOCHI_FLAVORS
+
+
 @dataclass
 class AgentSession:
     id: str
@@ -65,6 +77,7 @@ class AgentSession:
     edits: int = 0
     commands: int = 0
     turn_files: dict = field(default_factory=dict)  # files changed since the last finished turn: path -> [added, removed]
+    flavor: int = 0  # which little mochi stands for this session (its color), kept while it runs
 
     @property
     def status_text(self) -> str:
@@ -203,7 +216,8 @@ class AgentHub(QObject):
             cwd = str(msg.get("cwd", ""))
             agent = str(msg.get("agent") or "claude")
             session = self.sessions[sid] = AgentSession(sid, project_name(cwd, agent), cwd,
-                                                        agent if agent in AGENT_LABELS else "claude")
+                                                        agent if agent in AGENT_LABELS else "claude",
+                                                        flavor=free_flavor(s.flavor for s in self.sessions.values()))
         session.last_event = now
 
         if event == "SessionStart":

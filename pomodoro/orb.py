@@ -38,7 +38,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QLineEdit, QToolTip, QWidget
 
-from . import habits, medals
+from . import agent_mochi, habits, medals
 from .engine import Mode, State
 from .icons import draw_equalizer, draw_glyph
 from .music_card import now_playing_tip
@@ -50,6 +50,8 @@ BASE = 190.0     # layout below is designed at this diameter and scaled
 MARGIN = 18      # transparent border for the drop shadow and glow
 HEAD = 56.0      # room above the circle for Pomo (at BASE scale)
 POMO_SIZE = 50.0
+MOCHI_SIZE = 14.0                        # the agents' mochis on the top rim (at BASE scale)...
+MOCHI_SEATS = (21.0, -21.0, 31.5, -31.5)  # ...at these angles from the top: right of Pomo first, then left
 # your habit rank: a 40% arc just outside the face, along the bottom, with the medal hanging in its middle
 ARC_SPAN = 144.0
 ARC_GAP = 4.5
@@ -74,7 +76,7 @@ TIPS = {
     "ultra": "Ultra focus: block your distractions, and Pomo powers up",
     "settings": "Settings",
     "pomo": "Pomo, your focus buddy. Poke him!",
-    "time": "Click for the panel, double-click to type a time,\nscroll to adjust, right-click for more options",
+    "time": "Click for the panel, double-click to type a time,\nscroll to adjust, right-click for everything else",
 }
 
 
@@ -181,6 +183,7 @@ class OrbWidget(QWidget):
         self.ctrl = ctrl
         self.engine = ctrl.engine
         self.pomo = Pomo()
+        self.crew = agent_mochi.Crew()  # a little mochi for every coding agent, on the rim beside Pomo
         self._pomo_on = True
         self._diam = BASE
         self._flags = None
@@ -343,8 +346,13 @@ class OrbWidget(QWidget):
             self.pomo.hello()
 
     # ------------------------------------------------------------------ Pomo
+    def on_agents_changed(self) -> None:
+        """Agents came, went or changed: their mochis may need frames even while Pomo is hidden."""
+        self._sync_frames()
+        self.update()
+
     def _sync_frames(self) -> None:
-        if self._pomo_on and self.isVisible():
+        if (self._pomo_on or self._crew()[0]) and self.isVisible():
             if not self._frames.isActive():
                 self._last_frame = time.monotonic()
                 self._frames.start()
@@ -371,16 +379,21 @@ class OrbWidget(QWidget):
         size = POMO_SIZE * self._k()
         cursor = QPointF(self.mapFromGlobal(QCursor.pos())) - anchor
         self.pomo.update(dt, (cursor.x() / size, cursor.y() / size))
+        shown, _ = self._crew()
+        self.crew.update(dt, shown)
         music = self._badges().get("music") if self.ctrl.music_playing() else None
         if any(part.kind != "note" for part in self.pomo.particles):
             self.update()  # confetti can fall anywhere over the orb
         else:
-            # only Pomo's headroom changes (music notes stay in it): repaint just that strip
-            self.update(QRect(0, 0, self.width(), int(self._center().y() - self._diam / 2 + 14 * self._k())))
+            # only Pomo's headroom changes (music notes stay in it), and the mochis on the rim: repaint that strip
+            strip = (22 if shown else 14) * self._k()
+            self.update(QRect(0, 0, self.width(), int(self._center().y() - self._diam / 2 + strip)))
             if music is not None:  # and the little equalizer
                 center, r, _ = music
                 self.update(QRectF(center.x() - r - 2, center.y() - r - 2, 2 * r + 4, 2 * r + 4).toAlignedRect())
-        calm, groove = self.pomo.is_calm(), self.pomo.is_grooving()
+        calm, groove = self.pomo.is_calm() or not self._pomo_on, self.pomo.is_grooving()
+        if shown and not self.crew.calm(shown):  # a mochi at work: gentle frames, like Pomo swaying
+            groove, calm = True, False
         if calm and music is None:
             self._frames.setInterval(CALM_FRAME_MS)
         else:
@@ -390,6 +403,37 @@ class OrbWidget(QWidget):
         k = self._k()
         circle_top = self._center().y() - self._diam / 2
         return QPointF(self._center().x(), circle_top + 8 * k - POMO_SIZE * BODY_RY * k)
+
+    def _crew(self) -> tuple[list, int]:
+        """The agent sessions whose mochis sit on the rim, in the order they started, and how many more there are."""
+        hub = getattr(self.ctrl, "agents", None)
+        if hub is None or not hub.sessions or not getattr(self.ctrl.settings, "agent_mochis", True):
+            return [], 0
+        return agent_mochi.shown(hub.sessions.values(), len(MOCHI_SEATS))
+
+    def _mochi_places(self) -> list[tuple[object, QPointF, float]]:
+        """Each shown agent's mochi on the top rim: (session, anchor, size), first to Pomo's right, then his left."""
+        shown, _ = self._crew()
+        k, c, R = self._k(), self._center(), self._diam / 2
+        size = MOCHI_SIZE * k
+        out = []
+        for session, angle in zip(shown, MOCHI_SEATS):
+            a = math.radians(angle)
+            bottom = c.y() - R * math.cos(a) + 3 * k  # sitting just inside the rim, like Pomo
+            out.append((session, QPointF(c.x() + R * math.sin(a), bottom - size * BODY_RY), size))
+        return out
+
+    def _mochi_at(self, pos: QPointF) -> str | None:
+        """'mochi:<session id>' for the mochi under the pointer."""
+        for session, anchor, size in self._mochi_places():
+            if abs(pos.x() - anchor.x()) <= size * 0.55 and -size * 0.75 <= pos.y() - anchor.y() <= size * 0.5:
+                return f"mochi:{session.id}"
+        return None
+
+    def _mochi_session(self, hot: str | None):
+        if not hot or not hot.startswith("mochi:"):
+            return None
+        return self.ctrl.agents.sessions.get(hot[len("mochi:"):])
 
     def _on_pomo(self, pos: QPointF) -> bool:
         if not self._pomo_on:
@@ -692,6 +736,8 @@ class OrbWidget(QWidget):
         p.setOpacity(self._opacity)
         if self._pomo_on:
             self.pomo.paint(p, self._pomo_anchor(), POMO_SIZE * k)
+        for session, anchor, size in self._mochi_places():
+            self.crew.paint(p, session, anchor, size)
         self._paint_badges(p, k)
         p.end()
 
@@ -882,6 +928,8 @@ class OrbWidget(QWidget):
         elif name == "rank":
             standing = rank_shown(self.ctrl)
             text = habits.tip(standing) if standing is not None else ""
+        elif self._mochi_session(name) is not None:
+            text = agent_mochi.tip(self._mochi_session(name)) + "\nClick for your agents"
         elif name == "pomo" and self.ctrl.agents.sessions:
             lines = [f"{a.project}: {a.status_text}" + (f" · {a.activity}" if a.status == "working" else "")
                      for a in self.ctrl.agents.live_sessions()[:5]]
@@ -891,7 +939,7 @@ class OrbWidget(QWidget):
         QToolTip.showText(QCursor.pos(), text, self)
 
     def _hit(self, pos: QPointF) -> bool:
-        if self._in_circle(pos) or self._on_pomo(pos):
+        if self._in_circle(pos) or self._on_pomo(pos) or self._mochi_at(pos):
             return True
         return any(seen > 0.5 and QLineF(pos, center).length() <= r
                    for center, r, seen in self._badges().values())
@@ -911,7 +959,7 @@ class OrbWidget(QWidget):
             event.ignore()
             return
         if event.button() == Qt.LeftButton:
-            self._pressed = self._button_at(pos) or ("pomo" if self._on_pomo(pos) else None)
+            self._pressed = self._button_at(pos) or self._mochi_at(pos) or ("pomo" if self._on_pomo(pos) else None)
             self._press_global = event.globalPosition().toPoint()
             self._press_origin = self.pos()
             self._dragging = False
@@ -935,7 +983,7 @@ class OrbWidget(QWidget):
         self._set_inside(self._hit(pos))
         if not self._inside:
             return
-        hot = self._button_at(pos)
+        hot = self._button_at(pos) or self._mochi_at(pos)
         if hot is None and self._on_pomo(pos):
             hot = "pomo"
             # rubbing back and forth over him pets him
@@ -959,6 +1007,11 @@ class OrbWidget(QWidget):
         elif self._pressed == "pomo" and self._on_pomo(pos):
             self._poke_at = pos
             self._trigger("pomo")
+        elif self._pressed and self._pressed.startswith("mochi:"):
+            if self._pressed == self._mochi_at(pos):  # it jumps, and your agents open in the panel
+                self.interacted.emit()
+                self.crew.hop(self._pressed[len("mochi:"):])
+                self.ctrl.open_panel(tab="agents", attached="orb")
         elif self._pressed and self._pressed == self._button_at(pos):
             self._trigger(self._pressed)
         elif (self._pressed is None and self._press_global is not None and self._in_circle(pos)
