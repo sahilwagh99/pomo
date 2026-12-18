@@ -18,6 +18,7 @@ MIN_LOG_SECONDS = 60  # abandoned sessions shorter than this are noise, not hist
 MAX_SECONDS = 180 * 60
 MIN_REMAINING = 5
 TICK_MS = 100
+CARRY_S = 2.0   # a session ends between ticks: up to this much of the overrun starts the next one, so loops stay exact
 
 
 class Mode(str, Enum):
@@ -91,6 +92,11 @@ class TimerEngine(QObject):
         return max(1, int(self.settings.sessions_before_long))
 
     @property
+    def started_at(self) -> datetime | None:
+        """When the session in hand started (None until it does): it tells one session from the next."""
+        return self._started_at
+
+    @property
     def total(self) -> float:
         return self._total
 
@@ -151,19 +157,29 @@ class TimerEngine(QObject):
         self.changed.emit()
 
     def skip(self) -> None:
+        """On to the next session. A running timer keeps running: skipping never stops it."""
+        running = self.state is State.RUNNING
         self._log_partial()
         target = self.skip_target()
         if self.mode is Mode.LONG:
             self.cycle_index = 0
         self._load(target)
-        self.changed.emit()
+        self._carry_on(running)
 
     def switch_mode(self, mode: Mode) -> None:
+        """Switch to another kind of session. A running timer keeps running in the new one."""
+        running = self.state is State.RUNNING
         self._log_partial()
         if self.mode is Mode.LONG and mode is not Mode.LONG:
             self.cycle_index = 0
         self._load(mode)
-        self.changed.emit()
+        self._carry_on(running)
+
+    def _carry_on(self, running: bool) -> None:
+        if running:
+            self.start()  # says changed
+        else:
+            self.changed.emit()
 
     def set_duration(self, seconds: float) -> None:
         """Change the length of a session that has not started yet."""
@@ -274,6 +290,9 @@ class TimerEngine(QObject):
             self.ticked.emit()
 
     def _complete(self) -> None:
+        """A session ran out: the next one starts straight away. Once started, the loop goes on
+        (focus, break, focus, long break, and round again) until you pause or reset it."""
+        overrun = max(0.0, self._clock() - self._mark - self._remaining) if self._mark is not None else 0.0
         self._bank()
         finished = self.mode
         self._log(completed=True)
@@ -285,13 +304,10 @@ class TimerEngine(QObject):
             if finished is Mode.LONG:
                 self.cycle_index = 0
         self._load(upcoming)
-        auto_start = self.settings.auto_start_breaks if upcoming.is_break else self.settings.auto_start_focus
-        if auto_start:
-            self.start()
-        else:
-            self.state = State.FINISHED
-            self.changed.emit()
-        self.finished.emit(finished, upcoming, bool(auto_start))
+        self.start()
+        if overrun <= CARRY_S:  # (a PC waking from sleep doesn't eat into the next session)
+            self._mark -= overrun
+        self.finished.emit(finished, upcoming, True)
 
     def _log_partial(self) -> None:
         if self.state is State.RUNNING:

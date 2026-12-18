@@ -432,6 +432,139 @@ def _draw_panel_glyph(p: QPainter, name: str, c: QPointF, s: float, color: QColo
         p.drawArc(QRectF(x - s * 0.24, y - s * 0.2, s * 0.48, s * 0.42), 200 * 16, 140 * 16)
         p.drawLine(QPointF(x, y + s * 0.22), QPointF(x, y + s * 0.36))
         p.drawLine(QPointF(x - s * 0.36, y - s * 0.36), QPointF(x + s * 0.36, y + s * 0.36))
+    else:
+        _draw_pomo_glyph(p, name, x, y, s, color)
+
+
+def _draw_pomo_glyph(p: QPainter, name: str, x: float, y: float, s: float, color: QColor) -> None:
+    """The Pomo tab's glyphs: talking, studying, playing, looks and the app itself."""
+    if name == "mochi":  # Pomo's face: the Pomo tab
+        body = QPainterPath(QPointF(x, y + s * 0.3))
+        body.cubicTo(x + s * 0.26, y + s * 0.3, x + s * 0.4, y + s * 0.26, x + s * 0.4, y + s * 0.08)
+        body.cubicTo(x + s * 0.4, y - s * 0.16, x + s * 0.24, y - s * 0.3, x, y - s * 0.3)
+        body.cubicTo(x - s * 0.24, y - s * 0.3, x - s * 0.4, y - s * 0.16, x - s * 0.4, y + s * 0.08)
+        body.cubicTo(x - s * 0.4, y + s * 0.26, x - s * 0.26, y + s * 0.3, x, y + s * 0.3)
+        p.drawPath(body)
+        p.drawArc(QRectF(x - s * 0.07, y + s * 0.02, s * 0.14, s * 0.1), 200 * 16, 140 * 16)
+        p.setPen(Qt.NoPen)
+        p.setBrush(color)
+        for dx in (-0.15, 0.15):
+            p.drawEllipse(QPointF(x + dx * s, y + s * 0.01), s * 0.045, s * 0.045)
+    elif name == "thought":  # a thought cloud with its little trail
+        cloud = QPainterPath()
+        for cx, cy, rx, ry in ((-0.14, -0.06, 0.17, 0.15), (0.08, -0.13, 0.19, 0.16), (0.2, 0.02, 0.15, 0.13),
+                               (0.0, 0.07, 0.2, 0.12)):
+            blob = QPainterPath()
+            blob.addEllipse(QPointF(x + cx * s, y + cy * s), rx * s, ry * s)
+            cloud = cloud.united(blob)
+        p.drawPath(cloud)
+        p.drawEllipse(QPointF(x - s * 0.26, y + s * 0.26), s * 0.05, s * 0.05)
+        p.drawEllipse(QPointF(x - s * 0.36, y + s * 0.37), s * 0.025, s * 0.025)
+    elif name == "flag":  # the path to a goal
+        p.drawLine(QPointF(x - s * 0.22, y + s * 0.38), QPointF(x - s * 0.22, y - s * 0.36))
+        flag = QPainterPath(QPointF(x - s * 0.22, y - s * 0.34))
+        flag.quadTo(x + s * 0.02, y - s * 0.4, x + s * 0.32, y - s * 0.26)
+        flag.lineTo(x + s * 0.32, y - s * 0.02)
+        flag.quadTo(x + s * 0.02, y - s * 0.16, x - s * 0.22, y - s * 0.08)
+        p.drawPath(flag)
+    elif name == "tree":  # the skill tree: steps that unlock the next
+        top, left, right, low = (QPointF(x, y - s * 0.26), QPointF(x - s * 0.24, y + s * 0.04),
+                                 QPointF(x + s * 0.24, y + s * 0.04), QPointF(x + s * 0.24, y + s * 0.32))
+        for a, b in ((top, left), (top, right), (right, low)):
+            p.drawLine(a, b)
+        p.setBrush(color)
+        for point, r in ((top, 0.09), (left, 0.075), (right, 0.075), (low, 0.065)):
+            p.drawEllipse(point, r * s, r * s)
+    elif name == "map":  # the big picture: a folded map
+        pts = [(-0.38, -0.26), (-0.13, -0.34), (0.13, -0.26), (0.38, -0.34), (0.38, 0.26), (0.13, 0.34),
+               (-0.13, 0.26), (-0.38, 0.34)]
+        p.drawPolygon([QPointF(x + a * s, y + b * s) for a, b in pts])
+        p.drawLine(QPointF(x - s * 0.13, y - s * 0.34), QPointF(x - s * 0.13, y + s * 0.26))
+        p.drawLine(QPointF(x + s * 0.13, y - s * 0.26), QPointF(x + s * 0.13, y + s * 0.34))
+    elif name == "book":  # an open book: the study log
+        for side in (-1, 1):
+            page = QPainterPath(QPointF(x, y - s * 0.22))
+            page.quadTo(x + side * s * 0.18, y - s * 0.34, x + side * s * 0.38, y - s * 0.28)
+            page.lineTo(x + side * s * 0.38, y + s * 0.26)
+            page.quadTo(x + side * s * 0.18, y + s * 0.2, x, y + s * 0.32)
+            p.drawPath(page)
+        p.drawLine(QPointF(x, y - s * 0.22), QPointF(x, y + s * 0.32))
+    elif name == "cards":  # review cards: a small stack
+        p.drawRoundedRect(QRectF(x - s * 0.12, y - s * 0.36, s * 0.46, s * 0.6), s * 0.06, s * 0.06)
+        p.drawPolyline([QPointF(x - s * 0.12, y - s * 0.22), QPointF(x - s * 0.34, y - s * 0.22),
+                        QPointF(x - s * 0.34, y + s * 0.38), QPointF(x + s * 0.16, y + s * 0.38),
+                        QPointF(x + s * 0.16, y + s * 0.24)])
+        p.drawLine(QPointF(x + s * 0.0, y - s * 0.16), QPointF(x + s * 0.22, y - s * 0.16))
+        p.drawLine(QPointF(x + s * 0.0, y - s * 0.02), QPointF(x + s * 0.16, y - s * 0.02))
+    elif name == "wave":  # ride the urge: waves that rise and pass
+        for dy, amp in ((-0.13, 0.15), (0.15, 0.11)):
+            line = QPainterPath(QPointF(x - s * 0.38, y + dy * s))
+            for k in range(4):
+                x0 = x - s * 0.38 + k * s * 0.19
+                line.quadTo(x0 + s * 0.095, y + (dy + (-amp if k % 2 == 0 else amp)) * s, x0 + s * 0.19, y + dy * s)
+            p.drawPath(line)
+    elif name == "breeze":  # breathe: a soft breeze
+        for dy, end, curl in ((-0.16, 0.16, -1), (0.02, 0.28, 1), (0.2, 0.04, 0)):
+            line = QPainterPath(QPointF(x - s * 0.38, y + dy * s))
+            line.lineTo(x + end * s, y + dy * s)
+            if curl:
+                line.cubicTo(x + (end + 0.16) * s, y + dy * s, x + (end + 0.16) * s, y + (dy + curl * 0.18) * s,
+                             x + (end + 0.02) * s, y + (dy + curl * 0.16) * s)
+            p.drawPath(line)
+    elif name == "sofa":  # Pomo's room
+        p.drawRoundedRect(QRectF(x - s * 0.28, y - s * 0.24, s * 0.56, s * 0.26), s * 0.07, s * 0.07)
+        p.drawRoundedRect(QRectF(x - s * 0.4, y - s * 0.06, s * 0.8, s * 0.26), s * 0.08, s * 0.08)
+        p.drawLine(QPointF(x - s * 0.3, y + s * 0.2), QPointF(x - s * 0.3, y + s * 0.32))
+        p.drawLine(QPointF(x + s * 0.3, y + s * 0.2), QPointF(x + s * 0.3, y + s * 0.32))
+    elif name == "star":  # quests
+        pts = []
+        for k in range(10):
+            a = math.radians(-90 + k * 36)
+            r = s * (0.38 if k % 2 == 0 else 0.16)
+            pts.append(QPointF(x + math.cos(a) * r, y + s * 0.03 + math.sin(a) * r))
+        p.drawPolygon(pts)
+    elif name == "power":  # quit
+        r = s * 0.3
+        p.drawArc(QRectF(x - r, y - r + s * 0.04, 2 * r, 2 * r), 120 * 16, 300 * 16)
+        p.drawLine(QPointF(x, y - s * 0.38), QPointF(x, y - s * 0.02))
+    elif name == "eye_off":  # hide the timer
+        lens = QPainterPath(QPointF(x - s * 0.38, y))
+        lens.quadTo(x, y - s * 0.36, x + s * 0.38, y)
+        lens.quadTo(x, y + s * 0.36, x - s * 0.38, y)
+        p.drawPath(lens)
+        p.drawEllipse(QPointF(x, y), s * 0.1, s * 0.1)
+        p.drawLine(QPointF(x - s * 0.32, y - s * 0.32), QPointF(x + s * 0.32, y + s * 0.32))
+    elif name == "download":  # an update is ready
+        p.drawLine(QPointF(x, y - s * 0.36), QPointF(x, y + s * 0.1))
+        p.drawPolyline([QPointF(x - s * 0.16, y - s * 0.06), QPointF(x, y + s * 0.1), QPointF(x + s * 0.16, y - s * 0.06)])
+        p.drawPolyline([QPointF(x - s * 0.34, y + s * 0.12), QPointF(x - s * 0.34, y + s * 0.32),
+                        QPointF(x + s * 0.34, y + s * 0.32), QPointF(x + s * 0.34, y + s * 0.12)])
+    elif name == "palette":  # themes
+        board = QPainterPath()
+        board.addEllipse(QPointF(x, y), s * 0.4, s * 0.32)
+        hole = QPainterPath()
+        hole.addEllipse(QPointF(x + s * 0.17, y + s * 0.13), s * 0.07, s * 0.06)
+        p.drawPath(board.subtracted(hole))
+        p.setPen(Qt.NoPen)
+        p.setBrush(color)
+        for dx, dy in ((-0.2, -0.04), (-0.06, -0.16), (0.12, -0.14)):
+            p.drawEllipse(QPointF(x + dx * s, y + dy * s), s * 0.05, s * 0.05)
+    elif name == "bow":  # Pomo's outfit: a little bow
+        for side in (-1, 1):
+            wing = QPainterPath(QPointF(x + side * s * 0.07, y - s * 0.04))
+            wing.lineTo(x + side * s * 0.38, y - s * 0.26)
+            wing.quadTo(x + side * s * 0.46, y, x + side * s * 0.38, y + s * 0.26)
+            wing.lineTo(x + side * s * 0.07, y + s * 0.04)
+            p.drawPath(wing)
+        p.drawRoundedRect(QRectF(x - s * 0.08, y - s * 0.1, s * 0.16, s * 0.2), s * 0.05, s * 0.05)
+    elif name == "target":  # the daily goal
+        p.drawEllipse(QPointF(x, y), s * 0.36, s * 0.36)
+        p.drawEllipse(QPointF(x, y), s * 0.2, s * 0.2)
+        p.setPen(Qt.NoPen)
+        p.setBrush(color)
+        p.drawEllipse(QPointF(x, y), s * 0.06, s * 0.06)
+    elif name == "minus":
+        p.drawLine(QPointF(x - s * 0.3, y), QPointF(x + s * 0.3, y))
 
 
 def render_pomo_icon(size: int) -> QPixmap:

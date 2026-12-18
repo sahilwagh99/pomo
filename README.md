@@ -24,7 +24,7 @@
 
 Pomo opens as a little island at the top of your screen and says hi. Prefer a round timer you can drag anywhere? Click **Switch to orb** on the welcome card, or the style button on the timer whenever you like.
 
-- **Update:** Pomo updates itself. It checks GitHub every hour. When a new version is out, it downloads it in the background, checks it against GitHub's checksum, and pops up *Pomo 1.6.0 is available* with **Update now**: one click and Pomo restarts on the new version, history and settings kept. During a focus session the card waits for your break, and when you're away it waits for you to come back. Unanswered, it comes back a couple of hours later; *Later* waits until tomorrow (or use *Update to Pomo...* in the right-click menu). With the timer hidden, you get a Windows notification instead: click it to update. On 1.4 or earlier, download and run the newest installer once; from 1.5 on, updates come to you. The portable zip shows a download link instead.
+- **Update:** Pomo updates itself. It checks GitHub every hour. When a new version is out, it downloads it in the background, checks it against GitHub's checksum, and pops up *Pomo 1.6.0 is available* with **Update now**: one click and Pomo restarts on the new version, history and settings kept. During a focus session the card waits for your break, and when you're away it waits for you to come back. Unanswered, it comes back a couple of hours later; *Later* waits until tomorrow (or click *Update* on the panel's Pomo tab). With the timer hidden, you get a Windows notification instead: click it to update. On 1.4 or earlier, download and run the newest installer once; from 1.5 on, updates come to you. The portable zip shows a download link instead.
 - **Uninstall:** *Settings > Apps > Installed apps > Pomo*. You will be asked whether to keep your history.
 - **No installer:** download the [portable zip](../../releases/latest/download/Pomo-portable.zip), extract it anywhere and run `Pomo.exe`.
 
@@ -36,17 +36,18 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 
 - **Pomo, your focus buddy.** A soft matcha mochi who lives on your timer, watches your cursor, breathes, stretches and reacts to everything (see [Meet Pomo](#meet-pomo)).
 - **Two timer styles, one click apart.** A slim island at the top of the screen (the default), or a round orb you can drag anywhere. The style button on the timer switches between them.
-- **Buttons right on the timer.** Ask Pomo, the dashboard, notes, sticky notes, the timer style and settings are on the timer itself. No right-click needed.
+- **Buttons right on the timer.** Ask Pomo, the dashboard, notes, sticky notes, the timer style and settings are on the timer itself.
+- **Everything else, one click away.** Right-click the timer and the panel opens on its Pomo tab: talk to Pomo, study, games, breathing, Pomo's room, quests, themes, outfits, the timer style, your daily goal and the app itself, all as buttons. No long menu to dig through.
 - **The panel.** Rest on the island (or click the orb) and a wide panel drops down, with tabs for the timer, notes, music, your coding agents, habits, a calendar with the weather, system controls, gaming, clipboard history, a shelf for files, an app launcher and your recent documents.
 - **Gaming mode.** With a game in front, the timer turns into a readout of FPS, GPU and CPU use and temperatures. No timers while you play.
 - **Editable time.** Double-click the time and type `30`, `45:00` or `1:30:00`, or scroll over it to add or remove minutes.
-- **Pomodoro turns.** Dots show your place in the cycle before the long break, and *3/8 today* tracks your daily goal.
-- **Alerts when a session ends:** a Windows notification, a sound (four built in), a pop-up card with *Pause* / *Skip* (sessions flow on by themselves, so the timer doesn't wait for you) and a one-tap *How was that?*, and a soft glow on the timer.
-- **Pomo helps you focus.** It learns your best session length from one-tap ratings, gives you a side-eye when YouTube sneaks into a focus session, lets you park stray thoughts with a hotkey, and pauses when you step away.
+- **A timer that never stops on its own.** Start it once and it runs the whole loop by itself: focus, break, focus, long break, and round again, for as many loops as you like, until you pause it. Dots show your place in the cycle before the long break, and *3/8 today* tracks your daily goal.
+- **Alerts when a session ends:** a Windows notification, a sound (four built in), a pop-up card with *Pause* / *Skip* (the next session has already started, so the timer never waits for you) and a one-tap *How was that?*, and a soft glow on the timer.
+- **Pomo helps you focus.** It learns your best session length from one-tap ratings, gives you a side-eye when YouTube sneaks into a focus session, lets you park stray thoughts with a hotkey, and notices when you step away (the timer keeps going).
 - **"Where was I?" after breaks.** When a break ends, Pomo shows your task, the window you were working in, what your agents did while you were away and your parked thoughts. One click brings that window back to the front.
 - **Sessions named for you.** Pomo picks up the project and git branch open in your editor and offers it as the session's task, so the dashboard shows focus per project with no typing.
 - **Focus sounds.** Real rain and café recordings, brown noise and a soft lo-fi loop, playing on a seamless loop with nothing to download. Pomo puts on headphones and listens too.
-- **Talk to Pomo.** Hold a shortcut and ask out loud, and let a soft voice read the replies.
+- **Talk to Pomo.** Hold a shortcut and ask out loud, and hear the replies in Pomo's own cute voice.
 - **Pomo on the taskbar.** The countdown fills Pomo's taskbar button, with reset, play/pause and skip when you hover it, like a music player.
 - **Agent-paced pomodoros.** Take your break while your agent works on a long task, and get agent news on your break instead of in the middle of focus.
 - **Ask Pomo can act.** "45 minutes on the thesis, then 10 off, three rounds" sets up the plan and starts the timer.
@@ -64,7 +65,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 - **Focus garden.** A sakura tree that grows with every pomodoro and unlocks new outfits.
 - **Pomo's room.** A cozy room on the dashboard that fills up with furniture you earn from focus hours, quests and Perfect days. Swap things around with a click.
 - **Global shortcuts.** Start, pause, skip, park a thought, play music or talk to Pomo from any app.
-- **Twelve pastel themes and twenty-one outfits.** Pick your colors and dress Pomo up, or let Pomo dress for what you're doing; four outfits are earned in the focus garden and three with daily quests.
+- **Twenty themes (eleven light, nine dark) and twenty-one outfits.** Pick your colors and dress Pomo up, or let Pomo dress for what you're doing; four outfits are earned in the focus garden and three with daily quests.
 - **Answer your coding agent from Pomo.** See its exact message, answer Claude's questions, approve requests, and reply when it finishes a turn.
 - **Things to play with.** Pet Pomo, feed treats you earn by focusing, and play Petal Catch, Mochi Stack, Memory Match or Typing Race on your break.
 - **Music controls.** See what's playing on Spotify, YouTube or any other player, and play, pause or skip it from Pomo. Pomo puts on headphones and listens along.
@@ -120,7 +121,7 @@ Don't want a buddy? Turn off *Show Pomo* in *Settings > Appearance*.
 - **Pet:** rub your cursor back and forth over Pomo for hearts.
 - **Twirl:** double-click Pomo.
 - **Treats:** every finished focus session earns a dango (you can save up to 9). Click the dango next to Pomo to feed one.
-- **Games:** click the petal next to Pomo (it shows on hover and during breaks), or *Play a game* in the right-click menu, and pick one of four. Each keeps your best score. Open one during a focus session and Pomo will suggest saving it for your break.
+- **Games:** click the petal next to Pomo (it shows on hover and during breaks), or *Games* on the panel's Pomo tab (right-click the timer), and pick one of four. Each keeps your best score. Open one during a focus session and Pomo will suggest saving it for your break.
   - **Petal Catch:** a 30-second round. Move Pomo with your mouse or the arrow keys to catch falling sakura petals. Golden petals are worth 3.
   - **Mochi Stack:** a mochi glides back and forth above a tower of mochis. Click (or press Space) to drop it onto the one below. Land it close and the tower grows; a dead-center drop is worth 2. Miss by more than half a mochi and it tumbles off. Each one glides a little faster.
   - **Memory Match:** sixteen cards, eight of Pomo's outfits in pairs. Turn two at a time and clear the board in as few moves as you can.
@@ -140,7 +141,7 @@ Playing music on Spotify, YouTube in your browser, or any app that shows up in W
 
 - **On the island,** a now-playing row appears under the timer, with the cover, the song, and previous, play/pause and next.
 - **On the orb,** a little music badge sits on the rim, with dancing bars while a song plays. Click it for a mini player.
-- **From the right-click menu,** *Music* has the same controls.
+- **On the panel's Music tab,** with the cover and the same controls.
 - **Pomo listens too.** While music plays, Pomo puts on headphones (under any hat), sways along, and little notes float up. A new song gets a happy bop.
 - **Songs left.** During a focus session the music shows roughly how many songs are left until your break.
 - **Music follows the timer** (off unless you turn it on in *Settings > General*): your music plays while you focus and pauses on breaks.
@@ -151,7 +152,7 @@ Pomo reads what's playing through Windows' own media controls, and nothing leave
 
 ### Focus sounds
 
-No music app needed: Pomo has its own focus sounds. Pick one with the headphones button beside Pomo on the island (or on the orb's rim), in *Focus sounds* in the right-click menu, or in *Settings > General*:
+No music app needed: Pomo has its own focus sounds. Pick one with the headphones button beside Pomo on the island (or on the orb's rim), on the panel's Music tab, or in *Settings > General*:
 
 - **Rain:** a recording of steady, relaxing rain, in stereo.
 - **Café murmur:** a recording of a café: soft chatter and the clink of cups.
@@ -182,7 +183,7 @@ Pomo only looks at which app is in front, plus the site name in a browser's titl
 
 ### Away from the PC
 
-If the keyboard and mouse have been still for 5 minutes during a focus session, Pomo pauses it and gives that time back. When you return, choose *Resume*, or *It was focus time* if you were reading or thinking. Change the wait, or turn it off, in *Settings > Focus*.
+The timer never stops on its own, not even when you step away. If the keyboard and mouse have been still for 5 minutes during a focus session, Pomo just notices. When you're back, a card says how long you were gone: *It was focus time* if you were reading or thinking, or *Take it off* to put that time back on the clock so it doesn't count. The timer runs on either way. Change the wait, or turn it off, in *Settings > Focus*.
 
 <div align="center"><img src="docs/presence.png" alt="The Psst... YouTube? card, and the Welcome back card after being away" width="746"></div>
 
@@ -201,7 +202,7 @@ When a break ends, the card tells you where you left off:
 - **what your coding agents did while you were away** (*api finished and changed 4 files, web is waiting for you*),
 - **your parked thoughts**, and a review your agent left you, if there is one.
 
-Your focus session has already started by then, so **Back to VS Code** just brings that window back to the front. With auto-start off in *Settings > Timer*, it starts the session too, and *Start here* just starts it. You get the same card if you skip a break. Turn it off with *When a break ends* in *Settings > Focus*.
+Your focus session has already started by then, so **Back to VS Code** just brings that window back to the front. You get the same card if you skip a break. Turn it off with *When a break ends* in *Settings > Focus*.
 
 ### Sessions named after your project
 
@@ -215,13 +216,13 @@ Window titles stay in memory: Pomo never writes them down.
 
 ### Park a thought
 
-Something pops into your head mid-focus? Press **Ctrl+Alt+Shift+N** from any app, type it and press Enter, and you're back to work. Parked thoughts wait for you on the break card and in *Parked thoughts* in the right-click menu. There you can tick them off, or have Ask Pomo turn them into a plan.
+Something pops into your head mid-focus? Press **Ctrl+Alt+Shift+N** from any app, type it and press Enter, and you're back to work. Parked thoughts wait for you on the break card and under *Thoughts* on the panel's Pomo tab. There you can tick them off, or have Ask Pomo turn them into a plan.
 
 <div align="center"><img src="docs/thoughts.png" alt="The Park a thought box, and the Parked thoughts window" width="760"></div>
 
 ### Breathe with Pomo
 
-When a break starts, the card offers *Breathe*. Pomo guides you through about a minute and a half of rest: four rounds of box breathing (in for 4 seconds, hold, out, hold) while Pomo inflates and deflates, 20 seconds to rest your eyes on something far away, and a stretch. It's also in the right-click menu.
+When a break starts, the card offers *Breathe*. Pomo guides you through about a minute and a half of rest: four rounds of box breathing (in for 4 seconds, hold, out, hold) while Pomo inflates and deflates, 20 seconds to rest your eyes on something far away, and a stretch. It's also on the panel's Pomo tab.
 
 <div align="center"><img src="docs/breathe.png" alt="Breathe with Pomo: breathe in, breathe out, and rest your eyes" width="760"></div>
 
@@ -250,9 +251,9 @@ For when the hard part isn't the timer, it's knowing what to study, starting, an
 
 ### My path
 
-Not sure which direction to take, or what to study next? Click **My path** in Ask Pomo (or *Study > My path* in the right-click menu). Pomo asks a few short questions (what you study, what you want it to lead to, how much time you have), then makes a path: one goal to try for 8 weeks, as an experiment you can change, in milestones of concrete steps that each take one to three pomodoros.
+Not sure which direction to take, or what to study next? Click **My path** in Ask Pomo (or *My path* on the panel's Pomo tab). Pomo asks a few short questions (what you study, what you want it to lead to, how much time you have), then makes a path: one goal to try for 8 weeks, as an experiment you can change, in milestones of concrete steps that each take one to three pomodoros.
 
-- **Today's step is always ready.** Start a focus session without a task and today's step becomes it. The dashboard and the right-click menu show it too.
+- **Today's step is always ready.** Start a focus session without a task and today's step becomes it. The dashboard and the panel's Pomo tab show it too.
 - **Pomodoros add up.** Each finished session on a step counts toward it. Once you've given it the time you planned, the card asks *Is it done?* with a **Step done** button, and the next step takes over.
 - **Make it yours.** In the My path window, tick steps off, double-click to rename, and right-click to start a step, change how many pomodoros it takes, add or delete steps and milestones. Tell Ask Pomo "I finished the SQL basics" and it ticks that off for you.
 - **Decide again at the end.** When the weeks are up, Pomo asks whether to keep going for a few more weeks, or to look back with Ask Pomo and maybe change direction.
@@ -314,7 +315,7 @@ Only an administrator can stop a program from starting at all, and Pomo never as
 
 ### Ultra focus
 
-For the days you need to go all in. Click the lightning button beside Pomo (on the island, or on the orb's rim), or *Ultra focus* in the right-click menu. Pomo asks which apps to block: drag them in from your desktop, the Start menu or a folder (shortcuts work, including Steam and Epic game shortcuts), and the ones you picked last time are already there. Then he powers up in the middle of your screen: a trembling charge, a flash, a tall flame of layered golden spikes with bangs over his forehead, fire in his eyes, a glowing golden aura and white lightning crackling around him, with **ULTRA FOCUS** across the bottom (and a power-up sound, if your alert sounds are on). A focus session starts at the burst, unless you untick it.
+For the days you need to go all in. Click the lightning button beside Pomo (on the island, or on the orb's rim), or the lightning button at the top of the panel. Pomo asks which apps to block: drag them in from your desktop, the Start menu or a folder (shortcuts work, including Steam and Epic game shortcuts), and the ones you picked last time are already there. Then he powers up in the middle of your screen: a trembling charge, a flash, a tall flame of layered golden spikes with bangs over his forehead, fire in his eyes, a glowing golden aura and white lightning crackling around him, with **ULTRA FOCUS** across the bottom (and a power-up sound, if your alert sounds are on). A focus session starts at the burst, unless you untick it.
 
 While Ultra focus is on, Pomo keeps the look on your timer and the apps you picked stay blocked the whole time, breaks included. There's no quick unlock: to get them back, power down, which takes a 10-second wait so it's a decision rather than a reflex. Ultra focus stays on if Pomo restarts. The timer says **ULTRA FOCUS** instead of FOCUS, with a gold dot.
 
@@ -324,9 +325,9 @@ While Ultra focus is on, Pomo keeps the look on your timer and the apps you pick
 
 ## Habits and ranks
 
-Keep the habits you care about (the gym, reading, calling home, no fast food) and earn a rank for it, the way ranked games do. Open the tracker by clicking the medal on your timer, or with *Habit tracker…* in the right-click menu.
+Keep the habits you care about (the gym, reading, calling home, no fast food) and earn a rank for it, the way ranked games do. Open the tracker by clicking the medal on your timer, or from the panel's Habits tab.
 
-- **Your habits, month by month.** Give each habit a monthly goal: on how many days of the month you want to do it (31 means every day). The tracker shows the month as a grid, like a habit tracker spreadsheet: a row per habit with its goal, a box per day, each habit's progress toward its goal, the habits done each day, and a success rate with its verdict, from *Excellent* to *Start again*. Tick today's habits as you do them, in the grid or right from the right-click menu (*Habits*). Yesterday stays open for what you forgot to tick; older days are final.
+- **Your habits, month by month.** Give each habit a monthly goal: on how many days of the month you want to do it (31 means every day). The tracker shows the month as a grid, like a habit tracker spreadsheet: a row per habit with its goal, a box per day, each habit's progress toward its goal, the habits done each day, and a success rate with its verdict, from *Excellent* to *Start again*. Tick today's habits as you do them, in the grid or right on the panel's Habits tab. Yesterday stays open for what you forgot to tick; older days are final.
 - **Import from Excel.** Already track your habits in a spreadsheet? *Import from Excel* reads its HABIT and GOAL columns (TemplateLab's monthly habit tracker works as it is).
 - **Every day is a ranked match.** Your daily target is what your monthly goals add up to per day, or a number you pick. Reach it for **+30** points, at least half of it for **+15**; less than half costs **30**. The day counts once it's over, and the next morning Pomo tells you how it went and what it did to your rank. If you're short of the target in the evening, a reminder asks if you did more (set its time in *Settings > Focus*).
 - **Eight medals, five stars each.** 150 points earn a star (five perfect days), and five stars earn the next medal: Rookie, Squire, Knight, Paladin, Champion, Mythic, Celestial and Eternal, each a little grander, with spikes, then wings, a crown and finally flames. Eternal counts up instead of earning stars. Miss days and you slide back down, star by star.
@@ -342,7 +343,7 @@ The ladder is inspired by competitive games' ranked medals; the names and the ar
 
 ## Notes
 
-A place to write down what you learn, linked like a little wiki. Open it with the notebook button along the top of the timer, or from the right-click menu (*Notes*).
+A place to write down what you learn, linked like a little wiki. Open it with the notebook button along the top of the timer, or from the panel's Notes tab.
 
 - **Plain Markdown files.** Each note is a `.md` file in your notes folder, *Documents\Pomo Notes* unless you pick another with **Change…** (an Obsidian vault works). Obsidian, VS Code or Notepad open the same files, and Pomo picks up changes made there.
 - **Formats as you type.** Headings grow, **bold**, *italic*, ~~strikethrough~~, ==highlights==, `code`, lists and checkboxes show as you write them, with their marks faded. Lists carry on when you press Enter; Ctrl+Enter ticks a checkbox; Ctrl+B, Ctrl+I and Ctrl+Shift+X format the selection.
@@ -359,7 +360,7 @@ Deleting a note moves it to the *.trash* folder inside your notes folder, so it 
 
 ## Sticky notes
 
-Little notes for your screen. The sticky-note button on the timer (beside Pomo on the island, on the orb's rim) makes one by your mouse, and once you have some it also shows or hides them all; so does *Sticky notes* in the right-click menu. The **+** on a note makes another beside it.
+Little notes for your screen. The sticky-note button on the timer (beside Pomo on the island, on the orb's rim) makes one by your mouse, and once you have some it also shows or hides them all; so does the Sticky notes card on the panel's Notes tab. The **+** on a note makes another beside it.
 
 - **Anywhere.** Drag one by its top strip, resize it from the corner, and pin it above other windows if you like. Each remembers where it was, and they all come back when Pomo starts.
 - **In your theme.** Each takes your theme's focus, break or long-break color, or plain paper, and changes with your theme.
@@ -367,7 +368,7 @@ Little notes for your screen. The sticky-note button on the timer (beside Pomo o
 - **Checklists.** Type `[] ` to start one, or use the checklist button (Ctrl+Shift+C). Click a box, or press Ctrl+Enter, to tick it: done items fade and get crossed out. They're saved as `- [ ]` and `- [x]`, like any Markdown checklist.
 - **Reminders.** The bell at the top sets one: in 15 minutes, in an hour, this evening at 6 PM, tomorrow morning at 9, or a day and time you pick. When it's time, the note jumps to the front and bounces, Pomo hops and says what it's about, and you get a ding and a Windows notification. It bounces again a minute later, twice, until you click it. If the PC was off at that time, it goes off as a missed reminder when Pomo starts. The time shows at the bottom of the note (click it to change or remove it), and the sticky-notes menu lists what's coming up.
 - **Put away, not lost.** × hides a note; *Show all* in the menu brings them back. The bin deletes it (after asking, if it has anything in it).
-- **Still there after a restart.** Each note is saved as you type (and again as Windows shuts down), and they all come back, where you left them, whenever Pomo starts. With your first sticky note, Pomo offers to start with Windows, so they're on screen after every restart; you can also turn on *Run on startup* in the right-click menu.
+- **Still there after a restart.** Each note is saved as you type (and again as Windows shuts down), and they all come back, where you left them, whenever Pomo starts. With your first sticky note, Pomo offers to start with Windows, so they're on screen after every restart; you can also turn on *On startup* on the panel's Pomo tab.
 
 <div align="center"><img src="docs/stickies.png" alt="Sticky notes in a light and a dark theme, with checklists, one with a reminder at 6:00 PM and one ringing now" width="620"></div>
 
@@ -377,12 +378,17 @@ Rest the mouse on the island for a moment, or click it, and a wide panel drops d
 
 <div align="center"><img src="docs/panel.png" alt="The panel dropped down from the island, on Home: the timer with Pomo, the clock with the weather, quick controls for volume, brightness and speakers, and a quick note" width="100%"></div>
 
+**Right-click the timer** and the panel opens straight on the **Pomo** tab, with everything that used to hide in a long right-click menu laid out as buttons. Counts sit in little bubbles (3 parked thoughts, 5 cards to review, 2/3 quests), toggles light up when they're on, and every theme is a swatch: click one and the whole app changes. Right-click again and it tucks away.
+
+<div align="center"><img src="docs/pomo_tab.png" alt="The panel's Pomo tab: Talk to Pomo, Study, Play and rest, Look with twenty theme swatches, an outfit picker, island or orb and the daily goal, and the app's own buttons" width="100%"></div>
+
 Along the top: the tabs, the date and time, and quick buttons for Ultra focus, a new sticky note, pinning the panel, the dashboard and settings. Tabs that don't fit sit under **More**, and the panel opens on the tab you used last.
 
 | Tab | What's on it |
 |---|---|
 | Home | The timer with Pomo, the clock and today's weather, quick controls (volume, brightness, speakers, lock, Ultra focus, mic, screenshot, a sticky note, focus sounds) and a quick note |
-| Timer | The timer, focus, short break or long break, +1 and +5 minutes, *just 10 minutes*, your plan and today's pomodoros |
+| Pomo | Everything that used to be in the right-click menu, as buttons: Ask Pomo, Talk, Park a thought and your parked thoughts; Study (today's step, my path, skill tree, big picture, study log, Teach Pomo, review cards, ride the urge, the step's note); Games, Breathe, Pomo's room and today's quests; every theme as a swatch, Pomo's outfit, island or orb, and the daily goal; updates, run on startup, hide the timer and quit |
+| Timer | The timer, focus, short break or long break (switching keeps a running timer running), +1, +5, +10 and -1 minute, *just 10 minutes*, your plan (skip to the next task, clear it, your task's note) and today's pomodoros |
 | Notes | A quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes and your sticky notes |
 | Music | What's playing, with its cover and controls, and the focus sounds |
 | Agents | Your coding agents, working, waiting or done, and the changes waiting for your review |
@@ -401,7 +407,7 @@ Along the top: the tabs, the date and time, and quick buttons for Ultra focus, a
 
 When a game has been in front for a few seconds, the timer turns into what matters while you play. The island's pill reads like *144 FPS · GPU 87% 71° · CPU 42% 68°*; the orb shows FPS big in the middle, its ring filled to how busy the GPU is, and GPU and CPU below. Temperatures worth a glance turn red. There are no timers, Pomo puts his headset on, and the panel opens on the Gaming tab, with the last minute of each reading charted.
 
-- **Which games:** apps from Steam, Epic, Riot, GOG, Xbox, EA, Ubisoft and Battle.net folders, and anything running fullscreen that works the GPU hard. Browsers, video players, Office and the like never count. *Not a game* in the Gaming tab remembers an app that isn't one; *Gaming mode now* (or *Gaming mode* in the right-click menu) turns it on by hand.
+- **Which games:** apps from Steam, Epic, Riot, GOG, Xbox, EA, Ubisoft and Battle.net folders, and anything running fullscreen that works the GPU hard. Browsers, video players, Office and the like never count. *Not a game* in the Gaming tab remembers an app that isn't one; *Gaming mode now* turns it on by hand, and *Leave gaming mode* turns it off.
 - **Never during a focus session:** a game then is a distraction, and the check-in and app lock look after it. Gaming mode ends a little while after you leave the game, so a quick alt-tab doesn't end it.
 - **What it reads, without admin rights:** CPU and GPU use, memory and graphics memory from Windows, and the GPU temperature where the driver shares it (most dedicated NVIDIA and AMD cards). Windows doesn't share the CPU temperature with apps on most PCs, but Pomo reads it from [HWiNFO](https://www.hwinfo.com) when that runs with *Shared Memory Support* on.
 - **FPS:** with RivaTuner Statistics Server running (it comes with MSI Afterburner), Pomo reads FPS from it. Otherwise click **Turn on FPS** in the Gaming tab: Pomo uses Intel's [PresentMon](https://github.com/GameTechDev/PresentMon) (MIT licence, included), which needs Windows to let you read graphics events. That takes one administrator prompt, adding you to Windows' *Performance Log Users* group, and a sign-out. Pomo never asks for it on its own.
@@ -435,7 +441,7 @@ Each morning Pomo picks three small quests for the day, from the ones that fit h
 
 There are fifteen in all. Each one you finish earns its badge (badges count up when you earn them again), and finishing all three in a day earns *Perfect day*. Quests also unlock outfits: a star clip at 5 quests, bunny ears at 15 and a strawberry hat at 30.
 
-Pomo tells you when you finish one, on your break card if you're mid-session. Today's quests are in the right-click menu, and the dashboard shows them with your badge shelf. Turn them off in *Settings > Focus*.
+Pomo tells you when you finish one, on your break card if you're mid-session. Today's quests are under the star on the panel's Pomo tab, and the dashboard shows them with your badge shelf. Turn them off in *Settings > Focus*.
 
 <div align="center"><img src="docs/quests.png" alt="Today's quests: Hat trick and Parking pro done, Cozy vibes at 0 of 1; and the badge shelf with earned badges in color" width="100%"></div>
 
@@ -451,17 +457,17 @@ Pomo has a room on the dashboard. It starts with a cushion and a rug under a win
 
 A new item moves straight in, and the card at the end of your session says so (*See room* takes you there). Click any spot in the room to swap what's there for something else you've earned, or leave it empty, and click Pomo to poke him. *Room items* shows what's next to earn and everything so far.
 
-The room keeps time with you. The window goes from sunrise to blue sky to sunset to stars, the string lights and lamps glow in the evening, and Pomo dozes off late at night. The wall clock shows the real time, and the trophy shelf shows your top badges. Open the room from the dashboard or with *Pomo's room* in the right-click menu.
+The room keeps time with you. The window goes from sunrise to blue sky to sunset to stars, the string lights and lamps glow in the evening, and Pomo dozes off late at night. The wall clock shows the real time, and the trophy shelf shows your top badges. Open the room from the dashboard or with *Room* on the panel's Pomo tab.
 
 <div align="center"><img src="docs/room.png" alt="Pomo's room in the early evening: string lights, a wall clock, a study desk with a lamp, a window with starry curtains, Pomo on a cloud sofa, a floor lamp, a trophy shelf and a sakura bonsai; and Room items with the fish bowl and sleepy cat up next" width="100%"></div>
 
 ## Themes and outfits
 
-Pick a theme in *Settings > Appearance* or from the right-click menu: **Matcha** (the default), **Sakura**, **Lavender**, **Peach**, **Mint**, **Lemon** and **Sky** are light; **Cocoa**, **Blueberry**, **Plum**, **Forest** and **Rosewood** are dark.
+Pick a theme by clicking its swatch on the panel's Pomo tab, or in *Settings > Appearance*. There are twenty: **Matcha** (the default), **Sakura**, **Lavender**, **Peach**, **Mint**, **Lemon**, **Sky**, **Coral**, **Hojicha**, **Earl Grey** and **Cotton Candy** are light; **Cocoa**, **Blueberry**, **Plum**, **Forest**, **Rosewood**, **Midnight**, **Ink**, **Deep Sea** and **Pumpkin** are dark. Every theme keeps its text easy to read and its charts clear: the colors are checked for contrast, and each heat map steps evenly from light to dark.
 
-<div align="center"><img src="docs/themes.png" alt="The orb in all twelve themes: Matcha, Sakura, Lavender, Peach, Mint, Lemon, Sky, Cocoa, Blueberry, Plum, Forest and Rosewood" width="100%"></div>
+<div align="center"><img src="docs/themes.png" alt="The orb in all twenty themes: Matcha, Sakura, Lavender, Peach, Mint, Lemon, Sky, Coral, Hojicha, Earl Grey, Cotton Candy, Cocoa, Blueberry, Plum, Forest, Rosewood, Midnight, Ink, Deep Sea and Pumpkin" width="100%"></div>
 
-Pomo has twenty-one outfits. Four are earned in the [focus garden](#focus-garden) (the number is the pomodoros it takes) and three with [daily quests](#daily-quests-and-badges). Choose one under *Pomo's outfit* in *Settings > Appearance* or in the right-click menu.
+Pomo has twenty-one outfits. Four are earned in the [focus garden](#focus-garden) (the number is the pomodoros it takes) and three with [daily quests](#daily-quests-and-badges). Choose one with the outfit button on the panel's Pomo tab, or under *Pomo's outfit* in *Settings > Appearance*.
 
 <div align="center"><img src="docs/wardrobe.png" alt="All twenty-one outfits, from the sakura blossom to the strawberry hat" width="100%"></div>
 
@@ -479,7 +485,7 @@ Pomo can watch your [Claude Code](https://code.claude.com), [Codex CLI](https://
 
 What you get:
 
-- **Live status.** Pomo's thought bubble while an agent works. The island and the right-click menu show each session's project and what it is doing (for example *pomo: Editing app.py*).
+- **Live status.** Pomo's thought bubble while an agent works. The island and the panel's Agents tab show each session's project and what it is doing (for example *pomo: Editing app.py*).
 - **Approvals from Pomo.** When Claude Code would ask for permission, a card shows the project and the exact command or file, with **Allow**, **Deny** and **In terminal**. If you don't answer within the wait time (60 seconds by default), Claude Code asks in the terminal as usual. Nothing is ever approved without your click.
 - **Heads-up when it's done.** A notification when an agent finishes a long task (longer than 30 seconds by default) or is waiting for your input.
 - **Today's activity** on the dashboard: sessions, prompts, tool calls, files edited, commands and approvals.
@@ -511,7 +517,7 @@ At your terminal, nothing waits: Claude Code asks and stops there as usual, and 
 Agents write code; somebody has to read it. When an agent finishes a turn that changed files, Pomo turns that into focus work for you:
 
 - **The finish notice offers it.** *api: Claude finished. It changed 4 files (+138 / -26 lines): limits.py, app.py, test_limits.py and README.md. Review them in your next focus session?* **Review next** makes *Review Claude's changes in api* your next focus task (straight after the session you're in, or first in your plan).
-- **It waits for you.** Reviews you leave for later wait in *Reviews waiting* in the right-click menu, on the dashboard, and on the "Where was I?" card when your break ends. More changes in the same project add up to one review.
+- **It waits for you.** Reviews you leave for later wait in *Reviews waiting* on the panel's Agents tab, on the dashboard, and on the "Where was I?" card when your break ends. More changes in the same project add up to one review.
 - **Done when you've focused on it.** Finish a focus session on a review and it leaves the list (and counts toward the *Code reviewer* quest).
 
 During quiet focus the offer waits for your break card. Turn it off in *Settings > Agents*. Line counts are estimated from the edits the agent made.
@@ -546,7 +552,7 @@ Click the chat button on the timer to chat with Pomo, powered by the AI of your 
 
 <div align="center"><img src="docs/chat.png" alt="Ask Pomo: the bring-your-own-key panel, and a chat planning a task into pomodoros" width="760"></div>
 
-**Ask Pomo can do it for you.** Say what you want and Pomo sets it up. It can start a focus session or a break, set your current task, line up a plan of tasks (each with a number of pomodoros), and change your session lengths. A line in the chat shows what it did. Your plan is in the right-click menu, and when a focus session ends the card tells you what's next.
+**Ask Pomo can do it for you.** Say what you want and Pomo sets it up. It can start a focus session or a break, set your current task, line up a plan of tasks (each with a number of pomodoros), and change your session lengths. A line in the chat shows what it did. Your plan is on the panel's Timer tab, and when a focus session ends the card tells you what's next.
 
 <div align="center"><img src="docs/ask_tools.png" alt="Ask Pomo setting up three 45-minute rounds on chapter 3 and starting the first one" width="350"></div>
 
@@ -578,7 +584,7 @@ Ask out loud instead of typing:
 
 - **From any app:** hold **Ctrl+Alt+Shift+Space**, say your question, and let go. A little card shows Pomo listening; then Ask Pomo opens with your question and answers it.
 - **In Ask Pomo:** hold the mic button while you speak, or click it once and just talk: Pomo stops when you pause (or when you click again).
-- **Replies read aloud:** click the speaker in Ask Pomo's header (or turn on *Read Pomo's replies aloud* in *Settings > AI*) and Pomo reads its answers in a soft voice, its mouth moving along. It stops when you ask something new.
+- **Replies read aloud:** click the speaker in Ask Pomo's header (or turn on *Read Pomo's replies aloud* in *Settings > AI*) and Pomo reads its answers in its own cute voice, its mouth moving along. It stops when you ask something new.
 
 Who turns your voice into text is up to you (*Settings > AI*, *Talk to Pomo: hear me with*):
 
@@ -589,7 +595,7 @@ Who turns your voice into text is up to you (*Settings > AI*, *Talk to Pomo: hea
 | Gemini | A Gemini model, with your Gemini key | Google |
 | Automatic (the default) | OpenAI or Gemini when Ask Pomo already uses that provider, this PC otherwise | As above |
 
-Replies are read by a Windows voice on your PC (pick one in *Settings > AI*). Pomo uses Windows' speech engines through Windows PowerShell, so there's nothing extra to install. Windows asks whether desktop apps may use your microphone (*Settings > Privacy & security > Microphone*); Pomo only listens while you hold the shortcut or the mic.
+Replies are read by a Windows voice on your PC (pick one in *Settings > AI*), made into Pomo's own cute voice: a higher, sing-song pitch that changes a little from sentence to sentence, then lifted and softened so it sounds small and warm instead of robotic. It's all done on your PC with nothing sent anywhere, and long replies start right away because Pomo reads them a few sentences at a time. Untick *Pomo's own cute voice* for the plain Windows voice. Pomo uses Windows' speech engines through Windows PowerShell, so there's nothing extra to install. Windows asks whether desktop apps may use your microphone (*Settings > Privacy & security > Microphone*); Pomo only listens while you hold the shortcut or the mic.
 
 <div align="center"><img src="docs/talk.png" alt="The Listening card with Pomo in headphones and a level meter, and Ask Pomo reading its plan aloud with the speaker on" width="760"></div>
 
@@ -610,12 +616,12 @@ Replies are read by a Windows voice on your PC (pick one in *Settings > AI*). Po
 | From any app | The [global shortcuts](#global-shortcuts): start or pause, skip, park a thought, music, show or hide, talk to Pomo |
 | Taskbar | Hover Pomo's taskbar button for reset, play/pause and skip; click it to bring the timer up |
 | Ultra focus | The lightning button beside Pomo on the island, or on the orb's rim (it glows gold while it's on) |
-| Everything else | Right-click: switch mode, add time, set task (and its note), your plan, park a thought, parked thoughts, notes (open notes, today's note, notes for your task and today's step), sticky notes (new, show all, hide all), daily goal, timer style, theme, outfit, Pomo's room, Study (today's step, just 10 minutes, my path, skill tree, big picture, study log, Teach Pomo, review cards, ride the urge), Ultra focus, Ask Pomo, Talk to Pomo, games, Breathe with Pomo, focus sounds, today's quests, music, reviews waiting, coding agents, run on startup, hide, quit |
+| Everything else | Right-click the timer: the panel opens on its Pomo tab, with talking to Pomo, study, games, breathing, Pomo's room, quests, themes, outfits, the timer style, your daily goal, updates, run on startup, hide and quit. Right-click again to tuck it away. The tray icon's menu keeps the basics: start or pause, skip, Pomo's menu, dashboard, settings, show or hide, quit |
 | Tray icon | Click to bring the timer back; double-click for the dashboard |
 
 ## Dashboard
 
-Open it with the chart button on the timer, from the right-click menu or by double-clicking the tray icon.
+Open it with the chart button on the timer, from the top of the panel or by double-clicking the tray icon.
 
 <img src="docs/dashboard.png" alt="The Pomo dashboard" width="100%">
 
@@ -767,6 +773,7 @@ pomodoro/stickies.py        sticky notes: each little window, and saving them
 pomodoro/panel.py           the panel: its window, tabs, quick actions and the cards pages are built from
 pomodoro/panel_home.py      the Home tab, and the list of tabs
 pomodoro/panel_pages.py     the Timer, Notes, Music, Agents and Habits tabs
+pomodoro/panel_pomo.py      the Pomo tab: everything from the old right-click menu, as buttons
 pomodoro/panel_calendar.py  the clock and weather card, and the Calendar tab
 pomodoro/panel_desk.py      the Clipboard, Shelf, Launcher and Docs tabs
 pomodoro/panel_system.py    the System tab and Home's quick controls

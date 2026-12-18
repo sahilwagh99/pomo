@@ -551,7 +551,7 @@ class StickyNote(QWidget):
         self.pin_btn = Glyph("pin", "Keep on top of other windows", checkable=True)
         self.bell_btn = Glyph("bell", "Remind me…")
         self.trash_btn = Glyph("trash", "Delete this note  (Ctrl+D)")
-        self.close_btn = Glyph("close", "Hide it (it's kept: bring it back from Pomo's menu)")
+        self.close_btn = Glyph("close", "Hide it (it's kept: bring it back from the Notes tab in Pomo's panel)")
         for b in (self.add_btn, self.color_btn, self.pin_btn, self.bell_btn):
             top.addWidget(b)
         top.addStretch(1)
@@ -930,7 +930,7 @@ class StickyNote(QWidget):
             box = QMessageBox(QMessageBox.Question, "Delete sticky note", "Delete this sticky note?",
                               QMessageBox.Yes | QMessageBox.No, self)
             box.setDefaultButton(QMessageBox.No)
-            box.setInformativeText("To just put it away, use × instead: hidden notes come back from Pomo's menu.")
+            box.setInformativeText("To just put it away, use × instead: hidden notes come back from the Notes tab in Pomo's panel.")
             if box.exec() != QMessageBox.Yes:
                 return
         self.board.remove(self)

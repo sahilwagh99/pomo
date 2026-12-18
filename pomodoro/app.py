@@ -31,12 +31,11 @@ from .orb import OrbWidget, rank_shown
 from .stats import fmt_clock, fmt_day, plural, streaks
 from .stickies import StickyBoard
 from .storage import Storage
-from .theme import THEMES, build_palette, build_qss, ensure_qss_assets, mode_color, theme_for
+from .theme import build_palette, build_qss, ensure_qss_assets, mode_color, theme_for
 from .toast import ToastCard
 from .workspace import FrontTracker, ProjectFinder
 from . import winutil
 
-GOAL_PRESETS = (4, 6, 8, 10, 12, 16)
 SOUND_VOLUMES = (20, 35, 50, 65, 80)
 SOUND_PREVIEW_S = 8.0  # picking a sound outside focus plays a taste of it
 
@@ -142,7 +141,7 @@ class PomoApp(QObject):
         self.hotkey_failures: dict[str, str] = {}
         self.lifetime = self.storage.lifetime_pomodoros()
         self._prev_timer = (self.engine.mode, self.engine.state)
-        self._away_paused = False
+        self._away_session = None   # the focus session you were in when you stepped away
 
         # what you're working on: for "Where was I?" after a break, and naming sessions after your project
         self.finder = ProjectFinder(extra_folders=lambda: [a.cwd for a in self.agents.sessions.values() if a.cwd])
@@ -206,8 +205,8 @@ class PomoApp(QObject):
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.tray = QSystemTrayIcon(self.icon, self)
             self._tray_menu = styled_menu(QMenu())
-            self._tray_menu.aboutToShow.connect(lambda: self._populate_menu(self._tray_menu))
-            self._populate_menu(self._tray_menu)
+            self._tray_menu.aboutToShow.connect(lambda: self._populate_tray_menu(self._tray_menu))
+            self._populate_tray_menu(self._tray_menu)
             self.tray.setContextMenu(self._tray_menu)
             self.tray.activated.connect(self._on_tray_activated)
             self.tray.messageClicked.connect(self._on_message_clicked)
@@ -234,7 +233,7 @@ class PomoApp(QObject):
             view.dashboard_requested.connect(self.open_dashboard)
             view.settings_requested.connect(self.open_settings)
             view.chat_requested.connect(self.open_chat)
-            view.menu_requested.connect(self._show_view_menu)
+            view.menu_requested.connect(self._on_right_click)
             view.interacted.connect(self._on_view_interacted)
         self.orb.moved.connect(self.save_position)
         self.agents.approval_requested.connect(self._on_approval_requested)
@@ -756,21 +755,6 @@ class PomoApp(QObject):
             "Today's habits", f"{habits.today_line(st)}\nDid you do more? Tick them before midnight.",
             medals.color(st.rank.medal), [("Tick habits", self.open_habits, True), ("Later", lambda: None, False)],
             self.view.anchor_rect_global(), timeout_ms=45000)
-
-    def _fill_habits_menu(self, menu: QMenu) -> None:
-        st = self.habit_standing
-        if st is None:
-            _action(menu, "Habit tracker…", self.open_habits)
-            return
-        sub = styled_menu(menu.addMenu(f"Habits: {st.rank.label}"))
-        _action(sub, habits.today_line(st), lambda: None, enabled=False)
-        sub.addSeparator()
-        today = date.today()
-        done = self.habit_ticks.get(today, set())
-        for h in habits.current(self.settings.habits, today):
-            _action(sub, h["name"], lambda hid=h["id"]: self.toggle_habit(hid, date.today()), checked=h["id"] in done)
-        sub.addSeparator()
-        _action(sub, "Habit tracker…", self.open_habits)
 
     # ------------------------------------------------------------ learning loop
     def _maybe_curious(self) -> None:
@@ -1440,175 +1424,44 @@ class PomoApp(QObject):
         self.save_settings()
         self.view.update()
 
-    def _custom_goal(self) -> None:
-        value, ok = QInputDialog.getInt(None, "Daily goal", "Pomodoros to finish per day:", self.settings.daily_goal, 1, 48)
-        if ok:
-            self.set_goal(value)
-
     def quit(self) -> None:
         self.qapp.quit()
 
     # ------------------------------------------------------------------ menu
-    def _populate_menu(self, menu: QMenu) -> None:
+    def _populate_tray_menu(self, menu: QMenu) -> None:
+        """The tray's short menu. Everything else is in the panel's Pomo tab (a right-click on the timer)."""
         menu.clear()
         e = self.engine
         label = {State.RUNNING: "Pause", State.PAUSED: "Resume"}.get(e.state, "Start")
         _action(menu, f"{label}\tSpace", e.toggle)
-        _action(menu, "Reset\tR", e.reset)
         _action(menu, f"Skip to {e.skip_target().label.lower()}\tS", e.skip)
         menu.addSeparator()
-
-        switch = styled_menu(menu.addMenu("Switch to"))
-        for mode in Mode:
-            _action(switch, mode.label, lambda m=mode: e.switch_mode(m), checked=mode is e.mode)
-        add = styled_menu(menu.addMenu("Add time"))
-        for minutes in (1, 5, 10):
-            _action(add, f"+{minutes} min", lambda m=minutes: e.adjust(m * 60))
-        _action(add, "-1 min", lambda: e.adjust(-60))
-
-        if e.task:
-            task = styled_menu(menu.addMenu(f"Task: {e.task[:28]}"))
-            _action(task, "Change task…", self.edit_task)
-            _action(task, "Its note…", self.open_task_note)
-            _action(task, "Clear task", self.clear_task)
-        else:
-            _action(menu, "Set task…", self.edit_task)
-        if self.settings.task_queue:
-            plan = styled_menu(menu.addMenu(f"Plan ({plural(len(self.settings.task_queue), 'task')})"))
-            for i, item in enumerate(self.settings.task_queue[:10]):
-                line = f"{item['task'][:36]}  ·  {plural(item['pomodoros'], 'pomodoro')}"
-                _action(plan, ("Now: " if i == 0 else "") + line, lambda: None, enabled=False)
-            plan.addSeparator()
-            _action(plan, "Skip to the next task", self.next_planned_task)
-            _action(plan, "Clear the plan", self.clear_plan)
-        thoughts = len(self.storage.thoughts())
-        _action(menu, f"Park a thought…\t{self.settings.hotkey_park}" if self.settings.hotkeys_on else "Park a thought…",
-                self.park_thought)
-        if thoughts:
-            _action(menu, f"Parked thoughts ({thoughts})…", self.open_thoughts)
-        notes_menu = styled_menu(menu.addMenu("Notes"))
-        _action(notes_menu, "Open notes…", self.open_notes)
-        _action(notes_menu, "Today's note…", self.open_daily_note)
-        if e.task:
-            _action(notes_menu, f"Note for {e.task[:28]}…", self.open_task_note)
-        step = studypath.next_step(self.settings.study_path)
-        if step is not None:
-            _action(notes_menu, f"Note for today's step ({step[2]['title'][:24]})…",
-                    lambda: self.open_step_note(step[0], step[1]))
-        sticky = styled_menu(menu.addMenu(f"Sticky notes ({self.stickies.count()})" if self.stickies.count()
-                                          else "Sticky notes"))
-        self.fill_sticky_menu(sticky)
-        _action(menu, "Open the panel", self.open_panel)
-        _action(menu, "Gaming mode", self.gaming.toggle, checked=self.gaming.active)
-
-        goal = styled_menu(menu.addMenu(f"Daily goal: {self.settings.daily_goal}"))
-        for g in GOAL_PRESETS:
-            _action(goal, plural(g, "pomodoro"), lambda g=g: self.set_goal(g), checked=g == self.settings.daily_goal)
-        goal.addSeparator()
-        _action(goal, "Custom…", self._custom_goal)
-        style = styled_menu(menu.addMenu("Timer style"))
-        _action(style, "Floating orb", lambda: self.set_display_mode("orb"),
-                checked=self.settings.display_mode == "orb")
-        _action(style, "Top island", lambda: self.set_display_mode("island"),
-                checked=self.settings.display_mode == "island")
-        themes = styled_menu(menu.addMenu("Theme"))
-        for theme in THEMES.values():
-            _action(themes, theme.label, lambda k=theme.key: self.set_theme(k), checked=theme.key == self.settings.theme)
-        outfits = styled_menu(menu.addMenu("Pomo's outfit"))
-        for key, label in OUTFITS.items():
-            if self.outfit_unlocked(key):
-                _action(outfits, label, lambda k=key: self.set_outfit(k), checked=key == self.settings.pomo_outfit)
-            else:
-                _action(outfits, f"{label}  ({garden.unlock_hint(key)})", lambda: None, enabled=False)
-        _action(menu, "Pomo's room…", self.open_room)
-        menu.addSeparator()
-
-        _action(menu, "Ultra focus", self.toggle_ultra, checked=self.settings.ultra_on)
-        _action(menu, "Ask Pomo…", self.open_chat)
-        talk = self.settings.hotkey_talk if self.settings.hotkeys_on and self.settings.hotkey_talk else ""
-        _action(menu, f"Talk to Pomo\t{talk}" if talk else "Talk to Pomo", lambda: self.start_talk(None))
-        study = styled_menu(menu.addMenu("Study"))
-        nxt = studypath.next_step(self.settings.study_path)
-        if nxt is not None:
-            _action(study, f"Today: {studypath.step_label(nxt[2])}", lambda: None, enabled=False)
-            _action(study, f"Start today's step with just {self.settings.starter_min} minutes",
-                    lambda: self.start_step(nxt[0], nxt[1], small=True))
-        else:
-            _action(study, f"Start with just {self.settings.starter_min} minutes", self.start_small)
-        _action(study, "My path…", self.open_path)
-        _action(study, "Skill tree…", self.open_skill_tree)
-        _action(study, "Big picture…", self.open_big_picture)
-        _action(study, "Study log…", self.open_study_log)
-        study.addSeparator()
-        _action(study, "Teach Pomo…", lambda: self.open_teach())
-        due = self.cards_due()
-        _action(study, f"Review cards ({due})…" if due else "Review cards…", self.open_recall)
-        _action(study, "Ride the urge…", self.open_urge)
-        self._fill_habits_menu(menu)
-        _action(menu, "Play a game…", self.open_game)
-        _action(menu, "Breathe with Pomo…", self.open_breathe)
-        sound = self.settings.focus_sound
-        sounds = styled_menu(menu.addMenu(f"Focus sounds: {FOCUS_SOUNDS[sound]}" if sound != "off" else "Focus sounds"))
-        self.fill_sounds_menu(sounds)
-        if self.settings.quests_on and self.settings.quests:
-            done = len(self.settings.quests_done)
-            quest_menu = styled_menu(menu.addMenu(f"Today's quests ({done}/{len(self.settings.quests)})"))
-            records = self.storage.sessions(since=date.today())
-            for key in self.settings.quests:
-                quest = quests.QUESTS.get(key)
-                if quest is None:
-                    continue
-                mark = "✓ " if key in self.settings.quests_done else ""
-                _action(quest_menu, f"{mark}{quests.status_line(quest, self.settings, records, date.today())}"
-                        f"  ·  {quest.goal}", lambda: None, enabled=False)
-            quest_menu.addSeparator()
-            _action(quest_menu, "Badges on the dashboard…", self.open_dashboard)
-        if self.track is not None:
-            t = self.track
-            title = t.title if len(t.title) <= 30 else t.title[:29] + "…"
-            music = styled_menu(menu.addMenu(f"Music: {title}"))
-            _action(music, t.byline or t.app, lambda: None, enabled=False)
-            music.addSeparator()
-            _action(music, "Pause" if t.playing else "Play", lambda: self.media_command("toggle"), enabled=t.can_toggle)
-            _action(music, "Next", lambda: self.media_command("next"), enabled=t.can_next)
-            _action(music, "Previous", lambda: self.media_command("previous"), enabled=t.can_previous)
-        if self.settings.reviews:
-            waiting = styled_menu(menu.addMenu(f"Reviews waiting ({len(self.settings.reviews)})"))
-            for item in reversed(self.settings.reviews):
-                _action(waiting, f"{reviews.title(item)}  ·  {reviews.lines_text(item)}",
-                        lambda r=item: self.start_review(r))
-            waiting.addSeparator()
-            _action(waiting, "Clear the list", self.clear_reviews)
-        sessions = self.agents.live_sessions()
-        agents = styled_menu(menu.addMenu(f"Coding agents ({len(sessions)})" if sessions else "Coding agents"))
-        for session in sessions[:8]:
-            who = f" ({session.agent_label})" if session.agent != "claude" else ""
-            line = f"{session.project}{who}: {session.status_text}"
-            if session.status == "working" and session.activity:
-                line += f" · {session.activity[:40]}"
-            _action(agents, line, lambda: None, enabled=False)
-        if not sessions:
-            _action(agents, "No sessions right now", lambda: None, enabled=False)
-        agents.addSeparator()
-        _action(agents, "Agent settings…", lambda: self.open_settings("Agents"))
+        _action(menu, "Pomo's menu…", lambda: self.open_panel(tab="pomo") if self._show_for_panel() else None)
         _action(menu, "Dashboard\tD", self.open_dashboard)
         _action(menu, "Settings…", self.open_settings)
         if self.update_ready():
             _action(menu, f"Update to Pomo {self.settings.update_version}", self.install_update)
         menu.addSeparator()
-        _action(menu, "Run on startup", lambda: self.set_start_with_windows(not self.settings.start_with_windows),
-                checked=self.settings.start_with_windows)
         if self.view.isVisible():
-            _action(menu, "Hide timer", self.hide_timer, enabled=self.tray is not None)
+            _action(menu, "Hide timer", self.hide_timer)
         else:
             _action(menu, "Show timer", self.show_timer)
         _action(menu, f"Quit {APP_NAME}", self.quit)
 
-    def _show_view_menu(self, pos) -> None:
-        menu = styled_menu(QMenu())
-        self._populate_menu(menu)
-        menu.exec(pos)
-        menu.deleteLater()
+    def _show_for_panel(self) -> bool:
+        """The panel grows out of the timer, so the timer comes back first if it was hidden."""
+        if not self.view.isVisible():
+            self.show_timer()
+        return True
+
+    def _on_right_click(self, _pos) -> None:
+        """A right-click on the timer: the panel's Pomo tab, with everything in it. Again: it tucks away."""
+        panel = self.panel
+        if panel is not None and panel.isVisible() and getattr(panel, "_current", "") == "pomo" \
+                and not getattr(panel, "_closing", False):
+            panel.close_panel()
+        else:
+            self.open_panel(tab="pomo")
 
     def _on_tray_activated(self, reason) -> None:
         if reason == QSystemTrayIcon.Trigger:
@@ -2196,7 +2049,7 @@ class PomoApp(QObject):
         if not self.settings.voice_replies or not text.strip():
             return
         self._ensure_voice()
-        self.speaker.speak(text, self.settings.voice_name)
+        self.speaker.speak(text, self.settings.voice_name, cute=self.settings.voice_cute)
 
     # ---------------------------------------------------------------- updates
     def check_for_updates(self, manual: bool = False) -> None:
@@ -2654,35 +2507,36 @@ class PomoApp(QObject):
             self.view.pomo.side_eye()
 
     def _on_went_away(self, idle: float) -> None:
+        """Nobody has touched the PC for a while. The timer keeps running (it never stops by itself);
+        Pomo just remembers which session you left, to offer that time back when you return."""
         e = self.engine
-        if not (e.mode is Mode.FOCUS and e.state is State.RUNNING):
-            return
-        self._away_paused = True
-        e.pause()
-        e.discount(idle)  # the time since you left goes back on the clock
+        if e.mode is Mode.FOCUS and e.state is State.RUNNING:
+            self._away_session = e.started_at
 
     def _on_came_back(self, away: float) -> None:
-        if not self._away_paused:
+        e = self.engine
+        session, self._away_session = self._away_session, None
+        if session is None:
             return
-        self._away_paused = False
-        if self.engine.state is not State.PAUSED:
-            return  # you already carried on
-        self.view.pomo.hello()
-        if not self.settings.popup_card or not self.view.isVisible() or self._approval_on_screen():
-            return
+        if self.view.isVisible():
+            self.view.pomo.hello()
+        same = e.mode is Mode.FOCUS and e.state is State.RUNNING and e.started_at == session
+        if not same or not self.settings.popup_card or not self.view.isVisible() or self._approval_on_screen():
+            return  # the session ended while you were away: it simply flowed on
         minutes = max(1, round(away / 60))
         self.toast.show_message(
             "Welcome back!",
-            f"You were away about {plural(minutes, 'minute')}, so Pomo paused your focus session "
-            "when you left. That time doesn't count.",
+            f"You were away about {plural(minutes, 'minute')}. The timer kept going. "
+            "Was that focus time?",
             mode_color(self.theme, self.settings, "focus"),
-            [("Resume", self.engine.start, True), ("It was focus time", lambda: self._count_away(away), False)],
+            [("It was focus", lambda: None, True), ("Take it off", lambda: self._take_away_off(session, away), False)],
             self.view.anchor_rect_global(), timeout_ms=60000)
 
-    def _count_away(self, seconds: float) -> None:
-        self.engine.credit(seconds)
-        if self.engine.state is State.PAUSED:
-            self.engine.start()
+    def _take_away_off(self, session, seconds: float) -> None:
+        """The time away goes back on the clock and doesn't count, and the timer runs on."""
+        e = self.engine
+        if e.mode is Mode.FOCUS and e.started_at == session:
+            e.discount(seconds)
 
     def _on_nudge(self, label: str, word: str) -> None:
         view = self.view

@@ -74,7 +74,7 @@ TIPS = {
     "ultra": "Ultra focus: block your distractions, and Pomo powers up",
     "settings": "Settings",
     "pomo": "Pomo, your focus buddy. Poke him!",
-    "time": "Click for the panel, double-click to type a time,\nscroll to adjust, right-click for more options",
+    "time": "Click for the panel, double-click to type a time,\nscroll to adjust, right-click for everything else",
 }
 
 

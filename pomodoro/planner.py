@@ -1,7 +1,7 @@
 """Your plan: tasks lined up for the day, worked through one focus session at a time.
 
 Ask Pomo fills it with tools ("45 minutes on the thesis, then 10 off, three rounds");
-you can see and clear it from the right-click menu. When a focus session finishes,
+you can see and clear it on the panel's Timer tab. When a focus session finishes,
 the current task's count goes down and the next task takes over.
 """
 from __future__ import annotations

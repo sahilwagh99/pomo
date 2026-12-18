@@ -173,8 +173,6 @@ class SettingsDialog(QDialog):
         self.long_min = _spin(1, 120, " min")
         self.cycle = _spin(1, 12, " focus sessions")
         self.goal = _spin(1, 48, " pomodoros")
-        self.auto_breaks = QCheckBox("Start breaks automatically")
-        self.auto_focus = QCheckBox("Start the next focus session automatically")
         form.addRow("Focus length", self.focus_min)
         form.addRow("Short break", self.short_min)
         form.addRow("Long break", self.long_min)
@@ -182,8 +180,8 @@ class SettingsDialog(QDialog):
         form.addRow("Daily goal", self.goal)
         form.addRow("", _hint("The daily goal is how many pomodoro turns you plan to finish\n"
                               "today. The timer and dashboard track your progress against it."))
-        form.addRow("", self.auto_breaks)
-        form.addRow("", self.auto_focus)
+        form.addRow("", _hint("Once you start, the timer flows on by itself: focus, break, focus,\n"
+                              "long break, and round again. It only stops when you pause it."))
         form.addRow("", _hint("Tip: double-click the time on the timer to type a new one,\n"
                               "or scroll over it to add or remove a minute."))
         return page
@@ -211,8 +209,8 @@ class SettingsDialog(QDialog):
         form.addRow("", self.suggest_length)
         form.addRow("During focus", self.cheer_on)
         form.addRow("Away from the PC", self.away_after)
-        form.addRow("", _hint("Pauses the focus session when the keyboard and mouse have\n"
-                              "been still this long, and gives that time back."))
+        form.addRow("", _hint("When the keyboard and mouse have been still this long, Pomo notices.\n"
+                              "The timer keeps running; when you're back, you can take that time off."))
         form.addRow("Distractions", self.focus_guard)
         form.addRow("Sites and apps", self.distracting)
         form.addRow("", _hint("Pomo only looks at which app or site is in front, never what's\n"
@@ -611,6 +609,7 @@ class SettingsDialog(QDialog):
                            ("openai", "OpenAI, with your key"), ("gemini", "Gemini, with your key")):
             self.voice_input.addItem(label, key)
         self.voice_replies = QCheckBox("Read Pomo's replies aloud")
+        self.voice_cute = QCheckBox("Pomo's own cute voice: higher, sing-song and soft")
         self.voice_box = QComboBox()
         self.voice_box.addItem("A soft voice (Pomo picks)", "")
         try_voice = QPushButton("Try it")
@@ -626,6 +625,7 @@ class SettingsDialog(QDialog):
                               "otherwise. On this PC, your voice never leaves it."))
         form.addRow("", self.voice_replies)
         form.addRow("Voice", voice_row)
+        form.addRow("", self.voice_cute)
         self._load_voices()
         self._key_check: KeyCheckWorker | None = None
         self._pending_models = {k: model_for(self.ctrl.settings, k) for k in PROVIDERS}
@@ -669,7 +669,7 @@ class SettingsDialog(QDialog):
     def _try_voice(self) -> None:
         self.ctrl._ensure_voice()
         self.ctrl.speaker.speak("Hi! I'm Pomo. This is how I'll read my replies to you.",
-                                self.voice_box.currentData() or "")
+                                self.voice_box.currentData() or "", cute=self.voice_cute.isChecked())
 
     def _provider(self) -> str:
         return self.provider_box.currentData() or "anthropic"
@@ -868,8 +868,6 @@ class SettingsDialog(QDialog):
         self.long_min.setValue(s.long_min)
         self.cycle.setValue(s.sessions_before_long)
         self.goal.setValue(s.daily_goal)
-        self.auto_breaks.setChecked(s.auto_start_breaks)
-        self.auto_focus.setChecked(s.auto_start_focus)
         self.toasts.setChecked(s.desktop_notifications)
         self.popup.setChecked(s.popup_card)
         self.sound.setChecked(s.sound_enabled)
@@ -938,6 +936,7 @@ class SettingsDialog(QDialog):
         self.sound_follows.setChecked(s.focus_sound_only_focus)
         self.voice_input.setCurrentIndex(max(0, self.voice_input.findData(s.voice_input)))
         self.voice_replies.setChecked(s.voice_replies)
+        self.voice_cute.setChecked(s.voice_cute)
         self._set_voice(s.voice_name)
         self.hotkeys_on.setChecked(s.hotkeys_on)
         for attr, edit in self.hotkey_edits.items():
@@ -973,8 +972,6 @@ class SettingsDialog(QDialog):
         s.long_min = self.long_min.value()
         s.sessions_before_long = self.cycle.value()
         s.daily_goal = self.goal.value()
-        s.auto_start_breaks = self.auto_breaks.isChecked()
-        s.auto_start_focus = self.auto_focus.isChecked()
         s.desktop_notifications = self.toasts.isChecked()
         s.popup_card = self.popup.isChecked()
         s.sound_enabled = self.sound.isChecked()
@@ -1040,6 +1037,7 @@ class SettingsDialog(QDialog):
         s.voice_input = self.voice_input.currentData()
         s.voice_replies = self.voice_replies.isChecked()
         s.voice_name = self.voice_box.currentData() or ""
+        s.voice_cute = self.voice_cute.isChecked()
         s.hotkeys_on = self.hotkeys_on.isChecked()
         for attr, edit in self.hotkey_edits.items():
             setattr(s, attr, edit.keySequence().toString(QKeySequence.PortableText))

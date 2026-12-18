@@ -38,6 +38,12 @@ def register_all(ctrl) -> None:
     from .panel_pages import AgentsPage, HabitsPage, MusicPage, NotesPage, TimerPage
 
     register("home", "Home", "home", HomePage)
+    try:
+        from .panel_pomo import PomoPage
+
+        register("pomo", "Pomo", "mochi", PomoPage)
+    except ImportError:
+        pass
     register("timer", "Timer", "clock", TimerPage)
     register("notes", "Notes", "notes", NotesPage)
     register("music", "Music", "note", MusicPage)
