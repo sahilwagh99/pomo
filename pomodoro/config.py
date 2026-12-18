@@ -142,6 +142,7 @@ class Settings:
     agent_reply: bool = True          # reply to Claude in Pomo when a turn ends (while you're away from the terminal)
     agent_reply_wait_s: int = 45      # how long Claude waits for that reply
     agent_reviews: bool = True        # when an agent changes files, suggest reviewing them as a focus task
+    agent_mochis: bool = True         # a little mochi for every agent, beside Pomo on the timer
     reviews: list[dict] = field(default_factory=list)  # {"project", "agent", "files", "added", "removed", "at"}
 
     # Focus helpers

@@ -6,7 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QPainter
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QIcon, QPainter
 from PySide6.QtWidgets import (
     QCheckBox,
     QListWidget,
@@ -441,26 +441,38 @@ class MusicPage(Page):
 
 
 # ------------------------------------------------------------------ Agents
+MOCHI_ICON = 26  # each agent's mochi in the list
+
+
 class AgentsCard(Card):
     def __init__(self, ctrl, width: int | None = None):
         super().__init__(ctrl, "Coding agents", width)
         self.action("gear", "Agent settings", lambda: ctrl.open_settings("Agents"))
         self.list = QListWidget()
+        self.list.setIconSize(QSize(MOCHI_ICON, MOCHI_ICON))
         self.body.addWidget(self.list, 1)
 
     def refresh(self) -> None:
+        from . import agent_mochi
+
         self.list.clear()
         sessions = self.ctrl.agents.live_sessions()
         t = self.ctrl.theme
+        mochis = getattr(self.ctrl.settings, "agent_mochis", True)
         for session in sessions[:10]:
             who = f" ({session.agent_label})" if session.agent != "claude" else ""
             line = f"{session.project}{who}: {session.status_text}"
             if session.status == "working" and session.activity:
                 line += f"\n{session.activity[:60]}"
             item = QListWidgetItem(line)
-            color = {"working": t.focus, "waiting": t.short, "approval": t.short}.get(session.status, t.muted)
             item.setForeground(QColor(t.ink))
-            item.setData(Qt.DecorationRole, QColor(color))
+            if mochis:  # the same little mochi as on the timer
+                mood = agent_mochi.mood_of(session)
+                item.setIcon(QIcon(agent_mochi.pixmap(session.flavor, mood, MOCHI_ICON, self.devicePixelRatioF())))
+                item.setToolTip(agent_mochi.tip(session))
+            else:
+                color = {"working": t.focus, "waiting": t.short, "approval": t.short}.get(session.status, t.muted)
+                item.setData(Qt.DecorationRole, QColor(color))
             self.list.addItem(item)
         if not sessions:
             empty = QListWidgetItem("No coding agents running. Connect Claude Code, Codex or Gemini in Settings.")

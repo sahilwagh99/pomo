@@ -447,6 +447,10 @@ class SettingsDialog(QDialog):
                               "Questions with options are answered in Pomo for Claude Code only."))
         self.agent_reviews = QCheckBox("When an agent changes files, suggest reviewing them as a focus task")
         form.addRow("", self.agent_reviews)
+        self.agent_mochis = QCheckBox("Show a little mochi for every agent beside Pomo")
+        form.addRow("", self.agent_mochis)
+        form.addRow("", _hint("Each agent gets its own color. It naps while the agent is idle, sweats\n"
+                              "while it works, puts a hand up when it needs you and waves when it's done."))
         form.addRow("", self.approvals)
         form.addRow("Wait for my answer", self.approval_wait)
         form.addRow("", _hint("If you don't answer in time, or choose \"In terminal\",\n"
@@ -927,6 +931,7 @@ class SettingsDialog(QDialog):
         self.locked_list.parentWidget().setEnabled(s.app_lock)
         self.lock_strict.setEnabled(s.app_lock)
         self.agent_reviews.setChecked(s.agent_reviews)
+        self.agent_mochis.setChecked(s.agent_mochis)
         self.taskbar.setChecked(s.taskbar_button)
         self.panel_on.setChecked(s.panel_on)
         self.clipboard_on.setChecked(s.clipboard_on)
@@ -1027,6 +1032,7 @@ class SettingsDialog(QDialog):
         s.app_names = {**s.app_names, **{k: v for k, v in NAMES.items() if k in s.locked_apps}}
         s.lock_strict = self.lock_strict.isChecked()
         s.agent_reviews = self.agent_reviews.isChecked()
+        s.agent_mochis = self.agent_mochis.isChecked()
         s.taskbar_button = self.taskbar.isChecked()
         s.panel_on = self.panel_on.isChecked()
         s.clipboard_on = self.clipboard_on.isChecked()

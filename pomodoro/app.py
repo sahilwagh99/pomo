@@ -244,6 +244,7 @@ class PomoApp(QObject):
         self.agents.changed.connect(self._on_agents_changed)
         self.sound_loaded.connect(self._on_sound_loaded)
         self.agents.changed.connect(self.island._update_targets)
+        self.agents.changed.connect(self.orb.on_agents_changed)
         qapp.aboutToQuit.connect(self._on_quit)
         self.pacer.suggest_break.connect(self._on_suggest_break)
         self.pacer.suggest_focus.connect(self._on_suggest_focus)

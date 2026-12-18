@@ -142,7 +142,7 @@ class PomoTabTests(unittest.TestCase):
         self.assertEqual(self.names()[-2:], ["panel_aside", "install_update"])
 
     def test_study_step(self):
-        self.assertIn("No study path", self.page.step.text())
+        self.assertIn("No study path", self.page.step.toolTip())  # the label itself may be elided
         self.assertFalse(tile(self.page, "Step note").isEnabled())
         QTest.mouseClick(self.page.start, Qt.LeftButton)
         self.assertEqual(self.names()[-2:], ["panel_aside", "start_small"])

@@ -128,7 +128,7 @@
         <li><b>Things to play with</b>Pet Pomo, feed treats, and play Petal Catch, Mochi Stack, Memory Match or Typing Race.</li>
         <li><b>Music controls</b>See what's playing on Spotify, YouTube or any player, and control it from Pomo.</li>
         <li><b>Dashboard</b>KPIs, charts, quests and badges, your room, agent activity, a session log and CSV export.</li>
-        <li><b>Keeps an eye on your agents</b>Claude Code, Codex CLI and Gemini CLI: working, done, or needs you.</li>
+        <li><b>Keeps an eye on your agents</b>Claude Code, Codex CLI and Gemini CLI, each with its own little mochi: working, done, or needs you.</li>
         <li><b>Ask Pomo, with the AI you like</b>Claude, ChatGPT, Gemini, Grok or OpenRouter, with your own key.</li>
         <li><b>A study coach</b>A path of small steps toward one goal, "just 10 minutes" to start, and a study log in English.</li>
         <li><b>Learn it for real</b>A curious question before each step, Teach Pomo after it, and review cards that come back over days.</li>
@@ -493,6 +493,10 @@
         <li><b>Heads-up when it's done.</b> A notification when an agent finishes a long task or waits for your input.</li>
         <li><b>Today's activity</b> on the dashboard: sessions, prompts, tool calls, files edited, commands and approvals.</li>
       </ul>
+      <h3>A mochi for every agent</h3>
+      <p>Each coding agent gets its own little mochi on the timer, right next to Pomo, in its own color (Strawberry, Blueberry, Custard, Taro and more). It <b>naps</b> while the agent is idle or has gone quiet for 10 minutes, <b>sweats</b> while it works, <b>puts a hand up</b> with a "!" when it needs you, and <b>waves</b> when it's done, then sits there happily until it dozes off.</p>
+      <figure class="shot desk"><img src="agent_mochis.png" alt="The island with four agents' mochis beside Pomo, compact and open, and the five moods" width="760" height="386" loading="lazy"></figure>
+      <p>On the island the mochis sit between Pomo and the time, and the pill grows a little for each; with more than four agents, the ones that need you or are busy get the seats and the rest show as <i>+2</i>. On the orb they sit on the rim beside Pomo, and the panel's Agents tab shows the same mochi for each agent. Hover one to see its project and what it's doing; click it and it jumps, and your agents open in the panel. Turn them off in <i>Settings &gt; Agents</i>.</p>
       <h3>Codex CLI and Gemini CLI</h3>
       <ul class="dots">
         <li><b>Codex CLI:</b> Pomo adds its hooks to <code>%USERPROFILE%\.codex\hooks.json</code>. Run <code>/hooks</code> in Codex once and trust Pomo's. You get live status, approvals (Allow, Deny, Deny with a note), changes to review, and replies when a turn ends.</li>
@@ -620,6 +624,7 @@ pomodoro/engine.py          timer state machine (monotonic clock, cycles, loggin
 pomodoro/island.py          the top-of-screen island (the default timer style)
 pomodoro/orb.py             the floating round timer
 pomodoro/pomo.py            Pomo: drawing, moods, outfits and animation (all in code)
+pomodoro/agent_mochi.py     a little mochi for every coding agent: its flavor, mood and drawing
 pomodoro/game.py            the games window and Petal Catch
 pomodoro/stack.py           Mochi Stack
 pomodoro/memory.py          Memory Match

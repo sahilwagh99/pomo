@@ -70,7 +70,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 - **Things to play with.** Pet Pomo, feed treats you earn by focusing, and play Petal Catch, Mochi Stack, Memory Match or Typing Race on your break.
 - **Music controls.** See what's playing on Spotify, YouTube or any other player, and play, pause or skip it from Pomo. Pomo puts on headphones and listens along.
 - **Dashboard.** KPIs, charts, quests and badges, your agents' activity, a session log and CSV export.
-- **Keeps an eye on your coding agents.** Claude Code, OpenAI's Codex CLI and Google's Gemini CLI: see when one is working, done, or needs you. When one changes files, Pomo suggests reviewing them as your next focus task.
+- **Keeps an eye on your coding agents.** Claude Code, OpenAI's Codex CLI and Google's Gemini CLI: each gets its own little mochi next to Pomo that naps, sweats, puts a hand up or waves, so you see at a glance when one is working, done, or needs you. When one changes files, Pomo suggests reviewing them as your next focus task.
 - **Ask Pomo, with the AI you like.** Claude, ChatGPT, Gemini, Grok or anything on OpenRouter, with your own key and your choice of model, to plan your work into pomodoros or look back at your week.
 - **Runs on startup** if you want it to: one switch in *Settings > General*.
 
@@ -485,11 +485,27 @@ Pomo can watch your [Claude Code](https://code.claude.com), [Codex CLI](https://
 
 What you get:
 
+- **A mochi for every agent.** Each agent gets its own little mochi next to Pomo, in its own color (see [below](#a-mochi-for-every-agent)).
 - **Live status.** Pomo's thought bubble while an agent works. The island and the panel's Agents tab show each session's project and what it is doing (for example *pomo: Editing app.py*).
 - **Approvals from Pomo.** When Claude Code would ask for permission, a card shows the project and the exact command or file, with **Allow**, **Deny** and **In terminal**. If you don't answer within the wait time (60 seconds by default), Claude Code asks in the terminal as usual. Nothing is ever approved without your click.
 - **Heads-up when it's done.** A notification when an agent finishes a long task (longer than 30 seconds by default) or is waiting for your input.
 - **Today's activity** on the dashboard: sessions, prompts, tool calls, files edited, commands and approvals.
 - **Changes to review.** When an agent finishes a turn that changed files, Pomo offers them as your next focus task (see [below](#review-your-agents-changes)).
+
+### A mochi for every agent
+
+Each coding agent gets its own little mochi on the timer, right next to Pomo, in its own color (Strawberry, Blueberry, Custard, Taro and more). You can tell what every agent is doing at a glance:
+
+- **Naps** while the agent is idle, or has gone quiet for 10 minutes: eyes closed, a slow breath and a drifting "z".
+- **Sweats** while it works: a busy little bounce and a drop of sweat.
+- **Puts a hand up** when it needs you, for a permission or a question, with a "!" over its head.
+- **Waves** when it's done, then sits there happily until it dozes off.
+
+<div align="center"><img src="docs/agent_mochis.png" alt="The island with four agents' mochis beside Pomo, compact and open, and the five moods: naps when idle, sweats while working, hand up when it needs you, waves when done, happy a while after" width="760"></div>
+
+On the island the mochis sit between Pomo and the time, and the pill grows a little for each. With more than four agents, the ones that need you or are busy get the seats and the rest show as *+2*. On the orb they sit on the rim, beside Pomo. Each agent keeps its mochi while it runs, and the same mochi shows in the panel's Agents tab.
+
+Hover a mochi to see which project it is and what it's doing; rest on it and the panel opens on your agents. Click it and it jumps, and your agents open in the panel. Turn the mochis off in *Settings > Agents* to get the small status dot back.
 
 ### Codex CLI and Gemini CLI
 
@@ -724,6 +740,7 @@ pomodoro/engine.py          timer state machine (monotonic clock, cycles, loggin
 pomodoro/island.py          the top-of-screen island (the default timer style)
 pomodoro/orb.py             the floating round timer
 pomodoro/pomo.py            Pomo: drawing, moods, outfits and animation (all in code, no image files)
+pomodoro/agent_mochi.py     a little mochi for every coding agent: its flavor, mood and drawing
 pomodoro/game.py            the games window and Petal Catch
 pomodoro/stack.py           Mochi Stack
 pomodoro/memory.py          Memory Match
