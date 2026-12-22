@@ -708,7 +708,7 @@ From the project folder, in PowerShell or Command Prompt:
 
 The first run creates a `.venv` and installs the dependencies (PySide6 and the Anthropic SDK). To try the dashboard with sample history (kept in a separate data folder), run `.\run.bat --demo`.
 
-Run the tests with `python -m unittest discover -s tests -t .`.
+Run the tests with `python tools\run_tests.py`, which runs each test module in a Python of its own (as the build does), or all in one go with `python -m unittest discover -s tests -t .`.
 
 Pomo doesn't see your music? Run `python main.py --media-check` (or `Pomo.exe --media-check | more` in an installed copy). It prints the media sessions Windows reports and the song Pomo would show.
 

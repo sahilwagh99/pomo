@@ -14,6 +14,16 @@ from pomodoro.mindmap import MindMap, Node
 from pomodoro.notes import Vault
 from pomodoro.theme import theme_for
 
+
+def gone(*widgets):
+    """Close and delete windows now, inside the test that made them, so nothing of theirs runs in a later test."""
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    for w in widgets:
+        w.close()
+        w.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+
 SQL = """# SQL
 - Basics
   - SELECT and WHERE
@@ -361,8 +371,7 @@ class WindowTests(unittest.TestCase):
         self.canvas = self.win.canvas
 
     def tearDown(self):
-        self.win.close()
-        self.win.deleteLater()
+        gone(self.win)
         self.tmp.cleanup()
 
     def key(self, key, mods=Qt.NoModifier):
@@ -388,7 +397,7 @@ class WindowTests(unittest.TestCase):
         win = MindMapWindow(ctrl)
         self.assertEqual(win.outline(), SQL)
         self.assertFalse(win.map.can_undo)
-        win.deleteLater()
+        gone(win)
 
     def test_tab_enter_and_typing(self):
         self.key(Qt.Key_Tab)  # a new idea under the main one, straight into editing
@@ -608,7 +617,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(again.state.text(), "Changes not saved yet · your draft is kept")
         self.assertEqual(again.save(), path)
         self.assertEqual(len(again.maps()), 1)
-        again.deleteLater()
+        gone(again)
 
     def test_save_never_writes_over_another_map(self):
         folder = self.ctrl.vault.root / mm.FOLDER
@@ -690,8 +699,7 @@ class DrawCardTests(unittest.TestCase):
                              [("diagram", root / "Diagrams" / "Flow.md"), ("mindmap", root / "Mind maps" / "SQL.md"),
                               ("notes", root / "SQL basics.md")])
         finally:
-            page.close()
-            page.deleteLater()
+            gone(page)
 
 
 if __name__ == "__main__":

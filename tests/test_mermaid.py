@@ -15,6 +15,16 @@ from pomodoro.notes import Vault
 from pomodoro.theme import theme_for
 
 
+def gone(*widgets):
+    """Close and delete windows now, inside the test that made them, so nothing of theirs runs in a later test."""
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    for w in widgets:
+        w.close()
+        w.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+
+
 def overlapping(rects: dict) -> list:
     out = []
     for (a, ra), (b, rb) in itertools.combinations(rects.items(), 2):
@@ -397,7 +407,7 @@ class WindowTests(unittest.TestCase):
     def tearDown(self):
         self.window.render_timer.stop()
         self.window.draft_timer.stop()
-        self.window.deleteLater()
+        gone(self.window)
         self.tmp.cleanup()
 
     def test_starts_with_a_template_and_draws_it(self):
@@ -414,7 +424,7 @@ class WindowTests(unittest.TestCase):
         w._save_draft()
         self.assertEqual(self.ctrl.settings.diagram_draft, "mindmap\n  root((Hi))")
         self.assertGreaterEqual(self.saved, 1)
-        w.deleteLater()
+        gone(w)
 
     def test_rerenders_and_shows_errors(self):
         w = self.window

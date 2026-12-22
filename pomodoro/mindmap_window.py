@@ -74,7 +74,9 @@ class _Editor(QLineEdit):
 
     def focusOutEvent(self, e) -> None:
         super().focusOutEvent(e)
-        if e.reason() not in (Qt.ActiveWindowFocusReason, Qt.PopupFocusReason):
+        # clicking elsewhere keeps what you typed; switching windows doesn't end it, and once the editor
+        # is hidden (the edit already ended, or the window is going away) there's nothing left to keep
+        if self.isVisible() and e.reason() not in (Qt.ActiveWindowFocusReason, Qt.PopupFocusReason):
             self.commit.emit()
 
 
