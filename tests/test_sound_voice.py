@@ -231,8 +231,24 @@ class SpeakerTests(unittest.TestCase):
                 return
             QTest.qWait(20)
 
-    def test_reads_a_reply_in_pieces_then_tidies_up(self):
+    def make_speaker(self):
+        """A speaker that lasts until its reading threads are done with it: otherwise the last of them to
+        finish can hold the last reference, and a Qt object deleted on that thread is a crash later on."""
+        import threading
+
         speaker = voice.Speaker(self.cache)
+
+        def tidy():
+            for thread in threading.enumerate():
+                if thread.name.startswith("pomo-voice"):
+                    thread.join(5)
+            speaker.deleteLater()
+
+        self.addCleanup(tidy)
+        return speaker
+
+    def test_reads_a_reply_in_pieces_then_tidies_up(self):
+        speaker = self.make_speaker()
         events = []
         speaker.started.connect(lambda: events.append("started"))
         speaker.finished.connect(lambda: events.append("finished"))
@@ -248,7 +264,7 @@ class SpeakerTests(unittest.TestCase):
         self.assertEqual(list(self.cache.iterdir()), [])  # Pomo's words don't stay on disk
 
     def test_the_plain_voice_is_left_as_it_is(self):
-        speaker = voice.Speaker(self.cache)
+        speaker = self.make_speaker()
         done = []
         speaker.finished.connect(lambda: done.append(1))
         speaker.speak("Hello there.", "Microsoft Zira Desktop", 80, cute=False)
@@ -258,7 +274,7 @@ class SpeakerTests(unittest.TestCase):
         self.assertIn("SelectVoice('Microsoft Zira Desktop')", self.scripts[0])
 
     def test_stopping_says_finished_once(self):
-        speaker = voice.Speaker(self.cache)
+        speaker = self.make_speaker()
         events = []
         speaker.finished.connect(lambda: events.append("finished"))
         speaker.speak("One. Two. Three.", cute=True)

@@ -849,6 +849,7 @@ pomodoro/sounds.py          alert sounds synthesized at runtime
 pomodoro/theme.py           the twelve pastel themes, stylesheet
 pomodoro/icons.py           button glyphs and the Pomo app icon
 pomodoro/winutil.py         Windows helpers: run on startup, dark title bars, bringing a window back to the front
+pomodoro/ui_gc.py           Python's cycle collector, run on the UI thread only, so no worker thread frees a Qt object
 installer/Pomo.iss          Inno Setup installer script (also removes FocusOrb when upgrading, and runs silent updates)
 tools/prepare_build.py      generates the .exe icon, installer artwork and version info
 tools/sign.py               code-signs the build, the installer and the uninstaller for Smart App Control

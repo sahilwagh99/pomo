@@ -23,7 +23,7 @@ def main() -> int:
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QApplication
 
-    from pomodoro import APP_NAME, winutil
+    from pomodoro import APP_NAME, ui_gc, winutil
     from pomodoro.app import PomoApp
     from pomodoro.config import default_data_dir, migrate_legacy_data
     from pomodoro.theme import FONT_FAMILY
@@ -40,6 +40,7 @@ def main() -> int:
 
     winutil.set_app_user_model_id()
     app = QApplication(sys.argv)
+    collector = ui_gc.install(app)  # noqa: F841 - cycles are freed on this thread only, so a worker can't free a window
     app.setApplicationName(APP_NAME)
     app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")
