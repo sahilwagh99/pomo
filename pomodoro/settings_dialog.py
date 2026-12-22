@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from datetime import date
 
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QKeySequence, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -435,75 +435,7 @@ class SettingsDialog(QDialog):
         form.addRow("Long break color", self.colors["long"])
         form.addRow("", reset_colors)
 
-        self.rgb_sync = QCheckBox("Light up my RGB keyboard and mouse in Pomo's colors")
-        rgb_box, self.rgb_brightness = _slider(10, 100)
-        self.rgb_status = QLabel()
-        self.rgb_status.setProperty("role", "secondary")
-        self.rgb_launch = QCheckBox("Start OpenRGB and its server for me (it waits in the tray)")
-        self.rgb_sync.toggled.connect(rgb_box.setEnabled)
-        self.rgb_sync.toggled.connect(self.rgb_launch.setEnabled)
-        self.rgb_install = QPushButton("Install OpenRGB")
-        self.rgb_install.setObjectName("primary")
-        self.rgb_install.clicked.connect(self._install_openrgb)
-        form.addRow("Lighting", self.rgb_sync)
-        form.addRow("Brightness", rgb_box)
-        form.addRow("", self.rgb_launch)
-        form.addRow("Status", self.rgb_status)
-        form.addRow("", self.rgb_install)
-        form.addRow("", _hint("Focus glows in your focus color and pulses in the last minute, a break\n"
-                              "breathes in its color, and a pause dims it. Between sessions your own\n"
-                              "effects come back. It works through OpenRGB (openrgb.org), which knows\n"
-                              "most brands. Close the maker's own app if it fights over the lights."))
-        self._openrgb_found = None
-        self._rgb_timer = QTimer(self)
-        self._rgb_timer.setInterval(1000)
-        self._rgb_timer.timeout.connect(self._show_rgb_status)
-        self._rgb_timer.start()
-        self._show_rgb_status()
         return page
-
-    def _show_rgb_status(self) -> None:
-        from . import rgb
-
-        lights = getattr(self.ctrl, "lights", None)
-        status = lights.status if lights is not None else "Off"
-        installing = bool(getattr(lights, "installing", False))
-        if installing:
-            status = "Installing OpenRGB (Windows may ask for permission)"
-        elif getattr(lights, "install_error", ""):
-            status = f"Couldn't install OpenRGB: {lights.install_error}"
-        self.rgb_status.setText(status)
-        if self._openrgb_found is None or installing or not self._openrgb_found:  # looked up again until found
-            self._openrgb_found = bool(rgb.find_openrgb())
-        self.rgb_install.setVisible(not self._openrgb_found)
-        self.rgb_install.setEnabled(not installing)
-        self.rgb_install.setText("Installing..." if installing else "Install OpenRGB")
-
-    def _install_openrgb(self) -> None:
-        from . import rgb
-
-        lights = getattr(self.ctrl, "lights", None)
-        if lights is None:
-            return
-        if not rgb.winget_path():  # no winget (an older Windows): the download page instead
-            QDesktopServices.openUrl(QUrl("https://openrgb.org/releases.html"))
-            return
-        answer = QMessageBox.question(
-            self, "Install OpenRGB",
-            "Pomo will install OpenRGB, the free app that drives your RGB lights, with winget, Windows' own\n"
-            "package manager. Windows will ask for permission once. OpenRGB also brings the Visual C++\n"
-            "runtime and the PawnIO driver it uses for some motherboards and memory.\n\n"
-            "When it's done, Pomo starts it in the tray and your lights follow the timer. Install it now?")
-        if answer != QMessageBox.Yes:
-            return
-        self.rgb_sync.setChecked(True)
-        self.rgb_launch.setChecked(True)
-        s = self.ctrl.settings
-        s.rgb_sync = s.rgb_launch = True
-        self.ctrl.save_settings()
-        lights.configure(True, s.rgb_host, s.rgb_port, s.rgb_brightness, True)
-        lights.install()
-        self._show_rgb_status()
 
     def show_tab(self, name: str) -> None:
         for i in range(self.tabs.count()):
@@ -573,6 +505,9 @@ class SettingsDialog(QDialog):
         return page
 
     def _refresh_hooks_status(self) -> None:
+        refresh = getattr(self.ctrl, "refresh_agent_connections", None)
+        if refresh is not None:  # the agents' mochis wake up (or fade) right away
+            refresh()
         state = claude_hooks.status()
         listening = self.ctrl.agents.listening
         text = {
@@ -1016,11 +951,6 @@ class SettingsDialog(QDialog):
         self.wallpaper_scene.setCurrentIndex(max(0, self.wallpaper_scene.findData(s.wallpaper_scene)))
         self.wallpaper_every.setValue(s.wallpaper_every_min)
         self.wallpaper_scene.parentWidget().setEnabled(s.focus_wallpaper)
-        self.rgb_sync.setChecked(s.rgb_sync)
-        self.rgb_brightness.setValue(s.rgb_brightness)
-        self.rgb_brightness.parentWidget().setEnabled(s.rgb_sync)
-        self.rgb_launch.setChecked(s.rgb_launch)
-        self.rgb_launch.setEnabled(s.rgb_sync)
         self.show_rank.setChecked(s.show_rank)
         self.habit_remind.setValue(s.habit_remind_hour)
         self.ladder_on.setChecked(s.ladder_on)
@@ -1123,9 +1053,6 @@ class SettingsDialog(QDialog):
         s.focus_wallpaper = self.focus_wallpaper.isChecked()
         s.wallpaper_scene = self.wallpaper_scene.currentData()
         s.wallpaper_every_min = self.wallpaper_every.value()
-        s.rgb_sync = self.rgb_sync.isChecked()
-        s.rgb_brightness = self.rgb_brightness.value()
-        s.rgb_launch = self.rgb_launch.isChecked()
         s.show_rank = self.show_rank.isChecked()
         s.habit_remind_hour = self.habit_remind.value()
         if self.ladder_min.value() != s.ladder_min or not s.ladder_on:

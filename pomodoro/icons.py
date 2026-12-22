@@ -565,6 +565,18 @@ def _draw_pomo_glyph(p: QPainter, name: str, x: float, y: float, s: float, color
         p.drawEllipse(QPointF(x, y), s * 0.06, s * 0.06)
     elif name == "minus":
         p.drawLine(QPointF(x - s * 0.3, y), QPointF(x + s * 0.3, y))
+    elif name == "diagram":  # a little flowchart: one box that branches to two
+        p.drawRoundedRect(QRectF(x - s * 0.15, y - s * 0.38, s * 0.3, s * 0.2), s * 0.05, s * 0.05)
+        p.drawPolyline([QPointF(x - s * 0.24, y + s * 0.12), QPointF(x - s * 0.24, y - s * 0.03),
+                        QPointF(x + s * 0.24, y - s * 0.03), QPointF(x + s * 0.24, y + s * 0.12)])
+        p.drawLine(QPointF(x, y - s * 0.18), QPointF(x, y - s * 0.03))
+        for dx in (-0.24, 0.24):
+            p.drawRoundedRect(QRectF(x + (dx - 0.14) * s, y + s * 0.12, s * 0.28, s * 0.2), s * 0.05, s * 0.05)
+    elif name == "mindmap":  # one idea in the middle, with branches out to four more
+        for dx, dy in ((-0.3, -0.24), (0.3, -0.24), (-0.3, 0.24), (0.3, 0.24)):
+            p.drawLine(QPointF(x + dx * 0.4 * s, y + dy * 0.4 * s), QPointF(x + dx * 0.78 * s, y + dy * 0.78 * s))
+            p.drawEllipse(QPointF(x + dx * s, y + dy * s), s * 0.09, s * 0.09)
+        p.drawEllipse(QPointF(x, y), s * 0.15, s * 0.15)
 
 
 def render_pomo_icon(size: int) -> QPixmap:

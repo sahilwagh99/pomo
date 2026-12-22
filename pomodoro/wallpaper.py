@@ -1,7 +1,8 @@
 """Focus wallpaper: while you focus, a calm landscape on your desktop, and your own wallpaper back after.
 
 A quiet screen helps you settle in. Pomo draws a calm scene in your theme's colors (misty hills, a
-mountain lake, a quiet sea, a pine forest, desert dunes, the northern lights or a city at dusk),
+mountain lake, a quiet sea, a pine forest, desert dunes, the northern lights, a city at dusk, a river
+of cherry blossom, tea terraces, a bamboo grove, a snowy village, lavender fields or sky lanterns),
 puts it on every monitor when a focus session starts, and puts each monitor's own wallpaper back
 when the session ends, when a break starts and when Pomo quits. On "Change by itself" the scene moves
 on every few minutes of focus, and each new session starts with the next one.
@@ -521,6 +522,381 @@ def _city(p: QPainter, theme, w: int, h: int) -> None:
             _mist(p, theme, w, floor + h * 0.02, h * 0.1, 1.1)
 
 
+# ------------------------------------------------------------------ six more (Pomo's favorite places)
+def _blossom_tree(p: QPainter, x: float, ground: float, size: float, trunk: QColor, bloom: QColor,
+                  rng: random.Random) -> None:
+    """A little cherry tree: a leaning trunk and a soft cloud of blossom."""
+    lean = rng.uniform(-0.25, 0.25) * size
+    top = QPointF(x + lean, ground - size * 0.85)
+    p.setPen(QPen(trunk, max(1.0, size * 0.07), Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(x, ground), top)
+    p.drawLine(QPointF(x + lean * 0.5, ground - size * 0.45), QPointF(x + lean + size * 0.25, ground - size * 0.75))
+    p.setPen(Qt.NoPen)
+    for _ in range(9):
+        c = QColor(bloom)
+        c.setAlpha(rng.randint(150, 235))
+        p.setBrush(c)
+        r = size * rng.uniform(0.16, 0.28)
+        p.drawEllipse(QPointF(top.x() + rng.uniform(-0.38, 0.38) * size, top.y() + rng.uniform(-0.2, 0.2) * size),
+                      r * 1.15, r)
+
+
+def _sakura(p: QPainter, theme, w: int, h: int) -> None:
+    """Cherry trees along a quiet river, a few petals drifting."""
+    rng = random.Random(97)
+    horizon = h * 0.56
+    _sky(p, theme, w, h, horizon, warm=0.45)
+    if theme.dark:
+        _stars(p, rng, w, h, horizon * 0.7)
+    _sun(p, theme, QPointF(w * 0.66, horizon * 0.55), h * 0.055)
+    ground = _mix(QColor(theme.focus), QColor(theme.long), 0.3)
+    for i, depth in enumerate((0.0, 0.3)):
+        line = _ridge(w, horizon + h * 0.015 * i, h * (0.05 - 0.02 * i), rng)
+        _fill_under(p, line, w, h, _layer_tone(theme, depth, ground), theme, horizon - h * 0.05)
+    bank = horizon + h * 0.04
+    _fill_under(p, _ridge(w, bank, h * 0.006, rng), w, h, _layer_tone(theme, 0.55, ground), theme, bank)
+    _mist(p, theme, w, horizon + h * 0.02, h * 0.07, 1.1)
+
+    def center(t: float) -> float:
+        return w * (0.5 + 0.06 * math.sin(t * 3.4 + 0.6) * t)
+
+    def half(t: float) -> float:
+        return w * (0.012 + 0.3 * t ** 1.6)
+
+    steps = 80
+    left, right = [], []
+    for i in range(steps + 1):
+        t = i / steps
+        y = bank + (h - bank) * t
+        left.append(QPointF(center(t) - half(t), y))
+        right.append(QPointF(center(t) + half(t), y))
+    river = QPainterPath(left[0])
+    for pt in left[1:] + list(reversed(right)):
+        river.lineTo(pt)
+    river.closeSubpath()
+    page, long_ = QColor(theme.page), QColor(theme.long)
+    water = QLinearGradient(0, bank, 0, h)
+    water.setColorAt(0, _mix(page, QColor(theme.short), 0.3))
+    water.setColorAt(1, _mix(_mix(page, long_, 0.35), _NIGHT, 0.45) if theme.dark else _mix(page, long_, 0.4))
+    p.fillPath(river, water)
+    p.setPen(QPen(QColor(255, 255, 255, 60 if not theme.dark else 30), max(1.0, h / 900)))
+    for _ in range(26):  # glints on the water
+        t = rng.uniform(0.1, 1.0)
+        y = bank + (h - bank) * t
+        length = half(t) * rng.uniform(0.1, 0.35)
+        x = center(t) + rng.uniform(-0.6, 0.6) * half(t)
+        p.drawLine(QPointF(x - length / 2, y), QPointF(x + length / 2, y))
+
+    trunk = _mix(QColor(theme.page), _NIGHT, 0.55) if theme.dark else _mix(QColor(theme.ink), QColor(theme.page), 0.25)
+    bloom = (_mix(QColor(theme.short), QColor(theme.page), 0.25) if theme.dark
+             else _mix(QColor(theme.short), QColor(255, 240, 245), 0.3))
+    trees = []
+    for k in range(7):
+        t = (k / 6) ** 1.4 * 0.8 + 0.03
+        y = bank + (h - bank) * t
+        size = h * (0.035 + 0.17 * t)
+        for side in (-1, 1):
+            edge = center(t) + side * (half(t) + size * rng.uniform(0.7, 1.3) + w * 0.01)
+            trees.append((y, edge, size))
+    for y, x, size in sorted(trees):  # far trees first
+        _blossom_tree(p, x, y, size, trunk, bloom, rng)
+    p.setPen(Qt.NoPen)
+    for _ in range(90):  # petals on the breeze
+        c = QColor(bloom)
+        c.setAlpha(rng.randint(90, 200))
+        p.setBrush(c)
+        at = QPointF(rng.uniform(0, w), rng.uniform(h * 0.05, h))
+        r = h * rng.uniform(0.0025, 0.006) * (0.6 + at.y() / h)
+        p.save()
+        p.translate(at)
+        p.rotate(rng.uniform(0, 180))
+        p.drawEllipse(QPointF(0, 0), r * 1.6, r)
+        p.restore()
+
+
+def _tea(p: QPainter, theme, w: int, h: int) -> None:
+    """Matcha tea terraces: rolling hills striped with rows of tea, far mountains in the haze."""
+    rng = random.Random(103)
+    horizon = h * 0.48
+    _sky(p, theme, w, h, horizon, warm=0.3)
+    if theme.dark:
+        _stars(p, rng, w, h, horizon * 0.7)
+    _sun(p, theme, QPointF(w * 0.28, horizon * 0.58), h * 0.06)
+    ground = _mix(QColor(theme.focus), QColor(132, 178, 108), 0.55)
+    _fill_under(p, _peaks(w, horizon + h * 0.03, h * 0.12, rng, 5), w, h,
+                _layer_tone(theme, 0.0, _mix(ground, QColor(theme.long), 0.5)), theme, horizon - h * 0.1)
+    _mist(p, theme, w, horizon + h * 0.03, h * 0.08, 1.2)
+    layers = 4
+    for i in range(layers):
+        depth = (i + 1) / layers
+        base = horizon + h * (0.06 + 0.1 * i)
+        amp = h * (0.04 + 0.03 * depth)
+        line = _ridge(w, base, amp, rng, steps=160)
+        tone = _layer_tone(theme, depth * 0.85, ground)
+        hill = QPainterPath(QPointF(0, h))
+        for pt in line:
+            hill.lineTo(pt)
+        hill.lineTo(w, h)
+        hill.closeSubpath()
+        _fill_under(p, line, w, h, tone, theme, base - amp)
+        # the rows of tea: the hill's own curve, repeated down its slope
+        p.save()
+        p.setClipPath(hill)
+        row = _mix(tone, _NIGHT if theme.dark else QColor(theme.ink), 0.14)
+        lit = _mix(tone, QColor(255, 255, 240), 0.12 if not theme.dark else 0.04)
+        gap = h * (0.016 + 0.026 * depth)
+        for k in range(1, 30):
+            dy = gap * k * (1 + k * 0.03)
+            if base - amp + dy > h + gap:
+                break
+            path = QPainterPath()
+            for j, pt in enumerate(line):
+                at = QPointF(pt.x(), pt.y() + dy * (0.92 + 0.08 * math.sin(pt.x() / w * 4 + k * 0.7)))
+                path.moveTo(at) if j == 0 else path.lineTo(at)
+            p.strokePath(path, QPen(row, gap * 0.62, Qt.SolidLine, Qt.RoundCap))
+            p.strokePath(path.translated(0, -gap * 0.3), QPen(lit, max(1.0, gap * 0.16), Qt.SolidLine, Qt.RoundCap))
+        p.restore()
+        if i < layers - 1:
+            _mist(p, theme, w, base + h * 0.02, h * 0.06, 0.6)
+
+
+def _bamboo(p: QPainter, theme, w: int, h: int) -> None:
+    """A bamboo grove in soft morning light, stalks fading into the mist."""
+    rng = random.Random(109)
+    _sky(p, theme, w, h, h * 0.9, warm=0.2)
+    page = QColor(theme.page)
+    light = QColor(255, 250, 230, 26 if not theme.dark else 12)
+    p.setPen(Qt.NoPen)
+    for _ in range(5):  # light falling through the leaves
+        x = rng.uniform(0.1, 0.9) * w
+        beam = QPolygonF([QPointF(x, -10), QPointF(x + w * 0.06, -10), QPointF(x + w * 0.2, h), QPointF(x + w * 0.1, h)])
+        p.setBrush(light)
+        p.drawPolygon(beam)
+    ground = _mix(QColor(theme.focus), QColor(118, 168, 104), 0.5)
+    layers = 4
+    for i in range(layers):
+        depth = i / (layers - 1)
+        tone = _layer_tone(theme, 0.1 + depth * 0.9, ground)
+        node = _mix(tone, _NIGHT if theme.dark else QColor(theme.ink), 0.22)
+        leaf = _mix(tone, QColor(theme.focus), 0.25)
+        width = h * (0.009 + 0.03 * depth)
+        x = rng.uniform(-width, width * 2)
+        while x < w + width:
+            lean = rng.uniform(-0.04, 0.04) * h
+            stalk = QPainterPath(QPointF(x - width / 2, h + 5))
+            stalk.lineTo(x - width / 2 + lean, -5)
+            stalk.lineTo(x + width / 2 + lean, -5)
+            stalk.lineTo(x + width / 2, h + 5)
+            stalk.closeSubpath()
+            shade = QLinearGradient(x - width / 2, 0, x + width / 2, 0)
+            shade.setColorAt(0, _mix(tone, QColor(255, 255, 240), 0.1 if not theme.dark else 0.03))
+            shade.setColorAt(1, tone)
+            p.fillPath(stalk, shade)
+            y = h - rng.uniform(0.05, 0.2) * h
+            while y > 0:
+                k = y / h
+                nx = x + lean * (1 - k)
+                p.setPen(QPen(node, max(1.0, width * 0.16)))
+                p.drawLine(QPointF(nx - width * 0.55, y), QPointF(nx + width * 0.55, y))
+                if depth > 0.3 and rng.random() < 0.35:  # a spray of leaves
+                    p.setPen(Qt.NoPen)
+                    p.setBrush(leaf)
+                    for _ in range(rng.randint(2, 4)):
+                        p.save()
+                        p.translate(nx, y)
+                        p.rotate(rng.choice((-1, 1)) * rng.uniform(25, 70))
+                        length = h * (0.03 + 0.04 * depth)
+                        p.drawEllipse(QRectF(0, -length * 0.09, length, length * 0.18))
+                        p.restore()
+                y -= h * rng.uniform(0.1, 0.17) * (0.8 + depth * 0.4)
+            p.setPen(Qt.NoPen)
+            x += width * rng.uniform(2.2, 5.5) + (1 - depth) * h * 0.02
+        if i < layers - 1:  # mist between the rows
+            haze = QColor(page if not theme.dark else _mix(page, QColor(theme.long), 0.15))
+            haze.setAlpha(95 if not theme.dark else 70)
+            p.fillRect(QRectF(0, 0, w, h), haze)
+    floor = QLinearGradient(0, h * 0.85, 0, h)
+    floor.setColorAt(0, QColor(0, 0, 0, 0))
+    floor.setColorAt(1, _mix(ground, _NIGHT if theme.dark else QColor(theme.ink), 0.35))
+    p.fillRect(QRectF(0, h * 0.85, w, h * 0.15), floor)
+
+
+def _snowy_pine(p: QPainter, x: float, ground: float, height: float, width: float, tone: QColor,
+                snow: QColor) -> None:
+    path = QPainterPath()
+    _pine(path, x, ground, height, width)
+    p.fillPath(path, tone)
+    top, tiers = ground - height, 4
+    p.setPen(Qt.NoPen)
+    p.setBrush(snow)
+    for k in range(1, tiers + 1):
+        start = top if k == 1 else top + height * 0.88 * (k - 1) / tiers - height * 0.03
+        y = top + height * 0.88 * k / tiers
+        half = width / 2 * k / tiers
+        cap = QPolygonF([QPointF(x, start), QPointF(x + half * 0.62, start + (y - start) * 0.6),
+                         QPointF(x, start + (y - start) * 0.42), QPointF(x - half * 0.62, start + (y - start) * 0.6)])
+        p.drawPolygon(cap)
+
+
+def _snow(p: QPainter, theme, w: int, h: int) -> None:
+    """A snowy village: hills under fresh snow, a few cabins with warm windows, snow falling."""
+    rng = random.Random(113)
+    horizon = h * 0.55
+    _sky(p, theme, w, h, horizon)
+    if theme.dark:
+        _stars(p, rng, w, h, horizon * 0.75)
+    _sun(p, theme, QPointF(w * 0.78, horizon * 0.5), h * 0.05)
+    long_ = QColor(theme.long)
+    snow = _mix(QColor(248, 250, 255), long_, 0.12) if not theme.dark else _mix(QColor(206, 210, 232), QColor(theme.page), 0.35)
+    _fill_under(p, _peaks(w, horizon, h * 0.16, rng, 5), w, h, _mix(snow, long_, 0.25 if not theme.dark else 0.1),
+                theme, horizon - h * 0.16)
+    _mist(p, theme, w, horizon + h * 0.01, h * 0.08, 1.0)
+    pine = _layer_tone(theme, 0.75, _mix(QColor(theme.focus), long_, 0.35))
+    wood = _mix(QColor(theme.short), QColor(theme.ink), 0.45) if not theme.dark else _mix(QColor(theme.short), _NIGHT, 0.6)
+    window = QColor(255, 210, 140, 235)
+    for i in range(3):
+        depth = i / 2
+        base = horizon + h * (0.05 + 0.13 * i)
+        line = _ridge(w, base, h * (0.03 + 0.02 * depth), rng, steps=140)
+        tone = _mix(snow, long_ if not theme.dark else _NIGHT, 0.08 + 0.1 * depth)
+        _fill_under(p, line, w, h, tone, theme, base - h * 0.05)
+
+        def ground_at(x: float) -> float:
+            return line[min(len(line) - 1, max(0, round(x / w * (len(line) - 1))))].y()
+
+        scale = h * (0.05 + 0.08 * depth)
+        x = rng.uniform(0, scale)
+        while x < w:
+            if rng.random() < 0.55:
+                tall = scale * rng.uniform(0.8, 1.3)
+                _snowy_pine(p, x, ground_at(x) + scale * 0.06, tall, tall * 0.5, _mix(pine, snow, 0.35 * (1 - depth)),
+                            snow)
+            x += scale * rng.uniform(0.4, 1.4)
+        if i == 1:  # the village
+            for cx in (w * 0.2, w * 0.27, w * 0.58, w * 0.66, w * 0.86):
+                size = scale * rng.uniform(0.7, 1.0)
+                floor = ground_at(cx) + size * 0.1
+                body = QRectF(cx - size * 0.5, floor - size * 0.55, size, size * 0.55)
+                p.setPen(Qt.NoPen)
+                p.setBrush(wood)
+                p.drawRect(body)
+                roof = QPolygonF([QPointF(cx - size * 0.66, body.top() + size * 0.04), QPointF(cx, body.top() - size * 0.42),
+                                  QPointF(cx + size * 0.66, body.top() + size * 0.04)])
+                p.setBrush(snow)
+                p.drawPolygon(roof)
+                glow = QRadialGradient(QPointF(cx - size * 0.15, floor - size * 0.28), size * 0.45)
+                glow.setColorAt(0, QColor(255, 200, 120, 90))
+                glow.setColorAt(1, QColor(255, 200, 120, 0))
+                p.setBrush(glow)
+                p.drawEllipse(QPointF(cx - size * 0.15, floor - size * 0.28), size * 0.45, size * 0.45)
+                p.setBrush(window)
+                p.drawRect(QRectF(cx - size * 0.24, floor - size * 0.38, size * 0.18, size * 0.16))
+                p.drawRect(QRectF(cx + size * 0.12, floor - size * 0.38, size * 0.14, size * 0.24))
+        if i < 2:
+            _mist(p, theme, w, base + h * 0.03, h * 0.07, 0.7)
+    p.setPen(Qt.NoPen)
+    for _ in range(320):  # falling snow
+        y = rng.uniform(0, h)
+        r = h * rng.uniform(0.0012, 0.0042) * (0.5 + y / h)
+        p.setBrush(QColor(255, 255, 255, rng.randint(90, 210)))
+        p.drawEllipse(QPointF(rng.uniform(0, w), y), r, r)
+
+
+def _lavender(p: QPainter, theme, w: int, h: int) -> None:
+    """Rows of lavender running to the hills, a lone tree and a low sun."""
+    rng = random.Random(127)
+    horizon = h * 0.55
+    _sky(p, theme, w, h, horizon, warm=0.6)
+    if theme.dark:
+        _stars(p, rng, w, h, horizon * 0.7)
+    _sun(p, theme, QPointF(w * 0.46, horizon * 0.84), h * 0.065, 6)
+    ground = _mix(QColor(theme.focus), QColor(theme.long), 0.3)
+    for i, depth in enumerate((0.0, 0.25)):
+        line = _ridge(w, horizon + h * 0.012 * i, h * (0.04 - 0.015 * i), rng)
+        _fill_under(p, line, w, h, _layer_tone(theme, depth, ground), theme, horizon - h * 0.04)
+    field_top = horizon + h * 0.03
+    green = _layer_tone(theme, 0.6, ground)
+    p.fillRect(QRectF(0, field_top, w, h - field_top), green)
+    bloom = _mix(QColor(theme.long), QColor(170, 138, 220), 0.55)
+    far = _layer_tone(theme, 0.2, bloom)
+    near = _layer_tone(theme, 0.8, bloom) if theme.dark else _mix(bloom, QColor(theme.ink), 0.08)
+    vanish = QPointF(w * 0.5, field_top - h * 0.12)
+    rows, spread = 40, w * 0.085
+    p.save()
+    p.setClipRect(QRectF(0, field_top, w, h - field_top))
+    for i in range(-rows, rows + 1):
+        a, b = (i - 0.39) * spread, (i + 0.39) * spread
+        wedge = QPolygonF([vanish, QPointF(w * 0.5 + a * 4, h + h * 0.6), QPointF(w * 0.5 + b * 4, h + h * 0.6)])
+        shade = QLinearGradient(0, field_top, 0, h)
+        shade.setColorAt(0, far)
+        shade.setColorAt(1, near)
+        path = QPainterPath()
+        path.addPolygon(wedge)
+        p.fillPath(path, shade)
+    p.restore()
+    _mist(p, theme, w, field_top, h * 0.05, 1.2)
+    # a lone tree on the rise
+    tree = _layer_tone(theme, 0.85, ground)
+    tx, ty = w * 0.74, field_top + h * 0.005
+    p.setPen(QPen(tree, h * 0.008, Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(tx, ty), QPointF(tx + h * 0.004, ty - h * 0.07))
+    p.setPen(Qt.NoPen)
+    p.setBrush(tree)
+    for _ in range(8):
+        r = h * rng.uniform(0.022, 0.035)
+        p.drawEllipse(QPointF(tx + rng.uniform(-0.04, 0.04) * h, ty - h * 0.09 + rng.uniform(-0.02, 0.02) * h), r * 1.2, r)
+
+
+def _lanterns(p: QPainter, theme, w: int, h: int) -> None:
+    """Sky lanterns drifting up over a still lake at dusk, their glow on the water."""
+    rng = random.Random(131)
+    horizon = h * 0.64
+    long_, short = QColor(theme.long), QColor(theme.short)
+    sky = QLinearGradient(0, 0, 0, horizon)
+    base = QColor(theme.page) if theme.dark else _mix(long_, _NIGHT, 0.6)
+    sky.setColorAt(0, _mix(base, QColor(0, 0, 0), 0.3))
+    sky.setColorAt(0.7, _mix(base, long_, 0.25))
+    sky.setColorAt(1, _mix(base, short, 0.45))
+    p.fillRect(QRectF(0, 0, w, h), sky)
+    _stars(p, rng, w, h, horizon * 0.8, 180, 120)
+    hills = _mix(base, _NIGHT, 0.45)
+    _fill_under(p, _ridge(w, horizon, h * 0.05, rng), w, h, hills, theme, horizon - h * 0.05)
+    water = QLinearGradient(0, horizon, 0, h)
+    water.setColorAt(0, _mix(base, short, 0.3))
+    water.setColorAt(1, _mix(base, _NIGHT, 0.5))
+    p.fillRect(QRectF(0, horizon + h * 0.01, w, h - horizon), water)
+    warm, deep = QColor(255, 214, 140), QColor(240, 138, 72)
+    lanterns = []
+    for _ in range(46):
+        y = rng.uniform(0.06, 0.92) * (horizon - h * 0.04)
+        near = y / horizon
+        lanterns.append((y, rng.uniform(0.02, 0.98) * w, h * (0.008 + 0.03 * near ** 1.6) * rng.uniform(0.8, 1.2)))
+    p.setPen(Qt.NoPen)
+    for y, x, s in sorted(lanterns):
+        mirror = horizon + (horizon - y) * 0.55
+        if mirror < h:  # its reflection: a soft streak on the water
+            streak = QRadialGradient(QPointF(x, mirror), s * 2.2)
+            streak.setColorAt(0, QColor(255, 200, 120, 70))
+            streak.setColorAt(1, QColor(255, 200, 120, 0))
+            p.setBrush(streak)
+            p.drawEllipse(QPointF(x, mirror), s * 0.9, s * 2.4)
+        glow = QRadialGradient(QPointF(x, y), s * 3.2)
+        glow.setColorAt(0, QColor(255, 196, 110, 90))
+        glow.setColorAt(1, QColor(255, 196, 110, 0))
+        p.setBrush(glow)
+        p.drawEllipse(QPointF(x, y), s * 3.2, s * 3.2)
+        body = QPainterPath(QPointF(x - s * 0.55, y - s * 0.75))
+        body.quadTo(x, y - s * 0.95, x + s * 0.55, y - s * 0.75)
+        body.lineTo(x + s * 0.4, y + s * 0.65)
+        body.quadTo(x, y + s * 0.75, x - s * 0.4, y + s * 0.65)
+        body.closeSubpath()
+        fill = QLinearGradient(0, y - s, 0, y + s)
+        fill.setColorAt(0, deep)
+        fill.setColorAt(1, warm)
+        p.fillPath(body, fill)
+    _mist(p, theme, w, horizon + h * 0.01, h * 0.03, 0.4)
+
+
 # the scenes, in the order "Change by itself" shows them
 SCENES = {
     "hills": ("Misty hills", _hills),
@@ -530,6 +906,12 @@ SCENES = {
     "dunes": ("Desert dunes", _dunes),
     "aurora": ("Northern lights", _aurora),
     "city": ("City at dusk", _city),
+    "sakura": ("Cherry blossom river", _sakura),
+    "tea": ("Tea terraces", _tea),
+    "bamboo": ("Bamboo grove", _bamboo),
+    "snow": ("Snowy village", _snow),
+    "lavender": ("Lavender fields", _lavender),
+    "lanterns": ("Sky lanterns", _lanterns),
 }
 AUTO = "auto"
 

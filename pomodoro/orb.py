@@ -405,11 +405,9 @@ class OrbWidget(QWidget):
         return QPointF(self._center().x(), circle_top + 8 * k - POMO_SIZE * BODY_RY * k)
 
     def _crew(self) -> tuple[list, int]:
-        """The agent sessions whose mochis sit on the rim, in the order they started, and how many more there are."""
-        hub = getattr(self.ctrl, "agents", None)
-        if hub is None or not hub.sessions or not getattr(self.ctrl.settings, "agent_mochis", True):
-            return [], 0
-        return agent_mochi.shown(hub.sessions.values(), len(MOCHI_SEATS))
+        """The mochis on the rim (running sessions, and a napping one for each agent without a session),
+        and how many more sessions there are."""
+        return agent_mochi.crew_of(self.ctrl, len(MOCHI_SEATS))
 
     def _mochi_places(self) -> list[tuple[object, QPointF, float]]:
         """Each shown agent's mochi on the top rim: (session, anchor, size), first to Pomo's right, then his left."""
@@ -433,7 +431,8 @@ class OrbWidget(QWidget):
     def _mochi_session(self, hot: str | None):
         if not hot or not hot.startswith("mochi:"):
             return None
-        return self.ctrl.agents.sessions.get(hot[len("mochi:"):])
+        sid = hot[len("mochi:"):]
+        return next((s for s in self._crew()[0] if s.id == sid), None)
 
     def _on_pomo(self, pos: QPointF) -> bool:
         if not self._pomo_on:
@@ -1011,7 +1010,11 @@ class OrbWidget(QWidget):
             if self._pressed == self._mochi_at(pos):  # it jumps, and your agents open in the panel
                 self.interacted.emit()
                 self.crew.hop(self._pressed[len("mochi:"):])
-                self.ctrl.open_panel(tab="agents", attached="orb")
+                if agent_mochi.needs_connecting(self._mochi_session(self._pressed)) and hasattr(self.ctrl,
+                                                                                               "open_settings"):
+                    self.ctrl.open_settings("Agents")
+                else:
+                    self.ctrl.open_panel(tab="agents", attached="orb")
         elif self._pressed and self._pressed == self._button_at(pos):
             self._trigger(self._pressed)
         elif (self._pressed is None and self._press_global is not None and self._in_circle(pos)

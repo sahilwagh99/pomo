@@ -239,13 +239,6 @@ class Settings:
     wallpaper_every_min: int = 10   # on "auto", a new scene every this many minutes of focus (0 = per session)
     wallpaper_next: int = 0         # on "auto", where the next session starts in the list
 
-    # Lighting sync: your RGB keyboard and mouse in Pomo's colors, through OpenRGB (see rgb.py)
-    rgb_sync: bool = False
-    rgb_brightness: int = 100       # percent
-    rgb_launch: bool = True         # start OpenRGB with its server (in the tray) when it isn't running
-    rgb_host: str = "127.0.0.1"     # OpenRGB's SDK server
-    rgb_port: int = 6742
-
     # Habits, and the rank you earn by keeping them (see habits.py)
     habits: list[dict] = field(default_factory=list)  # {"id", "name", "goal" (days a month), "since", "until"}
     habit_target: int = 0           # habits a day for a win; 0 = what the monthly goals add up to
@@ -262,6 +255,10 @@ class Settings:
     notes_dir: str = ""      # "" until notes are first opened, then Documents\Pomo Notes unless you pick another
     notes_daily: bool = True  # Pomo keeps today's sessions and parked thoughts in a daily note
     sticky_startup_offered: bool = False  # asked once, with the first sticky note, to start with Windows
+    diagram_draft: str = ""   # the Mermaid diagram you were drawing (see diagram_window.py), kept until you save it
+    diagram_note: str = ""    # the note in "Diagrams" that diagram was saved to, so saving again writes over it
+    mindmap_draft: str = ""   # the mind map you were building (see mindmap_window.py), as an outline
+    mindmap_note: str = ""    # the note in "Mind maps" that map was saved to, so saving again writes over it
 
     # The panel (see panel.py): the big expanded view, with tabs and cards
     panel_on: bool = True        # off: the island opens up the classic way, and clicking the orb does nothing

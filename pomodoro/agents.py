@@ -50,11 +50,15 @@ def project_name(cwd: str, agent: str = "claude") -> str:
 
 
 MOCHI_FLAVORS = 8  # how many agent_mochi.FLAVORS there are
+HOME_FLAVOR = {"claude": 4, "codex": 7, "gemini": 1}  # each agent's own mochi: Peach, Snow and Blueberry
 
 
-def free_flavor(taken) -> int:
-    """The first mochi flavor no running session has (they repeat only past eight agents)."""
+def free_flavor(taken, preferred: int | None = None) -> int:
+    """The agent's own flavor if it's free, else the first one no running session has (they repeat only
+    past eight agents)."""
     taken = list(taken)
+    if preferred is not None and preferred not in taken:
+        return preferred
     for i in range(MOCHI_FLAVORS):
         if i not in taken:
             return i
@@ -217,7 +221,8 @@ class AgentHub(QObject):
             agent = str(msg.get("agent") or "claude")
             session = self.sessions[sid] = AgentSession(sid, project_name(cwd, agent), cwd,
                                                         agent if agent in AGENT_LABELS else "claude",
-                                                        flavor=free_flavor(s.flavor for s in self.sessions.values()))
+                                                        flavor=free_flavor((s.flavor for s in self.sessions.values()),
+                                                                           HOME_FLAVOR.get(agent)))
         session.last_event = now
 
         if event == "SessionStart":

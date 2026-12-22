@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QSystemTrayIcon
 
 from . import APP_NAME, APP_VERSION, agent_hooks, audio, claude_hooks, garden, insights, keystore, media, planner
 from . import applock, learnloop, providers, quests, reviews, room, soundscapes, studylog, studypath, ultra, updater
-from . import habits, medals, notes, rgb, skills, wallpaper
+from . import habits, medals, notes, skills, wallpaper
 from .agents import EDIT_TOOLS, AgentHub, Approval
 from .config import FOCUS_SOUNDS, HOTKEYS, OUTFITS, Settings
 from .hotkeys import GlobalHotkeys
@@ -104,6 +104,7 @@ class PomoApp(QObject):
         self.track: media.Track | None = None  # what's playing on this PC, if anything
         self.track_art: QImage | None = None
         self.agents = AgentHub(self, self)
+        self._agent_connections: tuple[float, dict[str, bool]] | None = None
         self._approval_queue: list[Approval] = []
         self.breathe = None
         self.agent_card = None
@@ -112,6 +113,8 @@ class PomoApp(QObject):
         self.path_window = None
         self.study_log = None
         self.notes_window = None
+        self.diagram_window = None
+        self.mindmap_window = None
         self._vault: notes.Vault | None = None
         self.stickies = StickyBoard(self, data_dir / "stickies.json")
         self.stickies.created.connect(self._offer_sticky_startup)
@@ -185,7 +188,6 @@ class PomoApp(QObject):
         self._xp_news: tuple[int, bool] | None = None  # XP the last focus session earned, and if it levelled up
         self.wallpaper = wallpaper.FocusWallpaper(data_dir / "wallpaper.json", self.cache_dir)
         self._scene_start = self.settings.wallpaper_next  # where this session starts in the scenes, on "auto"
-        self.lights = rgb.LightSync()  # your RGB keyboard and mouse in Pomo's colors, through OpenRGB
         if self.settings.xp < 0:  # XP is new: count what you've already done
             self.settings.xp = skills.starting_xp(self.storage.lifetime_focus_sec(), self.settings.study_path)
             self.settings.save(self.settings_path)
@@ -274,7 +276,6 @@ class PomoApp(QObject):
         QTimer.singleShot(600, self.stickies.restore)  # your sticky notes, back where you left them
         QTimer.singleShot(3000, self.gaming.start)     # watching for games starts once the timer is up
         self.wallpaper.restore()  # Pomo stopped mid-session last time: your own wallpaper back
-        self._sync_lights()
         if self.settings.ultra_on:  # still Ultra from before: powered up, apps blocked
             self._sync_ultra_look()
             self.applock.refresh()
@@ -619,13 +620,6 @@ class PomoApp(QObject):
         if s.focus_wallpaper and s.wallpaper_scene == wallpaper.AUTO:
             s.wallpaper_next = (s.wallpaper_next + 1) % len(wallpaper.SCENES)
             self.save_settings()
-
-    def _sync_lights(self) -> None:
-        """Lighting sync: your RGB devices in the timer's colors while it runs, your own effects otherwise."""
-        s, e = self.settings, self.engine
-        self.lights.configure(s.rgb_sync, s.rgb_host, s.rgb_port, s.rgb_brightness, s.rgb_launch)
-        state = {State.RUNNING: "running", State.PAUSED: "paused", State.FINISHED: "finished"}.get(e.state, "idle")
-        self.lights.show(rgb.look_for(e.mode.value, state, e.remaining, self.theme) if s.rgb_sync else None)
 
     def open_study_log(self) -> None:
         if self.study_log is None:
@@ -1286,15 +1280,18 @@ class PomoApp(QObject):
         self.stickies.retheme()
         if self.notes_window is not None:
             self.notes_window.retheme()
+        for window in (self.diagram_window, self.mindmap_window):
+            if window is not None:
+                window.retheme()
         if self.panel is not None:
             self.panel.retheme()
         self.engine.apply_settings()
+        self.refresh_agent_connections()
         self._sync_media()
         self._sync_hotkeys()
         self._sync_presence()
         self._sync_focus_sound()
         self._sync_wallpaper()
-        self._sync_lights()
         self._taskbar_dismissed = False
         self._sync_taskbar()
         if self.taskbar is not None:
@@ -1367,6 +1364,24 @@ class PomoApp(QObject):
         self.chat.setWindowState(self.chat.windowState() & ~Qt.WindowMinimized)
         self.chat.raise_()
         self.chat.activateWindow()
+
+    def agent_connections(self) -> dict[str, bool]:
+        """Which coding agents have Pomo's hooks, for their mochis. It reads their settings files, so it's
+        looked up again at most once a minute (or right after you connect or disconnect one)."""
+        now = time.monotonic()
+        if self._agent_connections is None or now - self._agent_connections[0] > 60:
+            from . import agent_hooks, claude_hooks
+
+            found = {"claude": claude_hooks.status() != "off"}
+            for key in agent_hooks.AGENTS:
+                found[key] = agent_hooks.status(key) != "off"
+            self._agent_connections = (now, found)
+        return self._agent_connections[1]
+
+    def refresh_agent_connections(self) -> None:
+        self._agent_connections = None
+        self.island._update_targets()
+        self.orb.on_agents_changed()
 
     def open_settings(self, tab: str | None = None) -> None:
         self.panel_aside()  # a window opening where the panel is: it steps aside
@@ -1504,8 +1519,6 @@ class PomoApp(QObject):
             self._maybe_cheer()
             if self.settings.focus_wallpaper and self.engine.mode is Mode.FOCUS:
                 self._sync_wallpaper()
-            if self.settings.rgb_sync:
-                self._sync_lights()
 
     def _maybe_cheer(self) -> None:
         """Halfway, 5 minutes left, the last minute: a few warm words from Pomo, once each per session."""
@@ -1577,7 +1590,6 @@ class PomoApp(QObject):
         if not focusing and self.whisper is not None:
             self.whisper.fade_out()
         self._sync_wallpaper()
-        self._sync_lights()
         if e.mode is Mode.FOCUS and e.state is State.PAUSED and prev_state is State.RUNNING:
             self._focus_paused = True
         if (e.mode.is_break and e.state is State.RUNNING and not (prev_mode.is_break and prev_state is State.RUNNING)
@@ -2669,6 +2681,26 @@ class PomoApp(QObject):
             self.notes_window.refresh()
             self.notes_window.open_path(path)
 
+    def open_diagrams(self, path: Path | None = None) -> None:
+        """The Mermaid diagram builder: type the code on the left, see the diagram on the right."""
+        if self.diagram_window is None:
+            from .diagram_window import DiagramWindow
+
+            self.diagram_window = DiagramWindow(self)
+        self._show_window(self.diagram_window)
+        if path is not None and not self.diagram_window.open_note(path):
+            self.open_notes(path)  # no Mermaid block in it: it's just a note
+
+    def open_mindmap(self, path: Path | None = None) -> None:
+        """The mind map builder: one idea in the middle, with branches you add and move around."""
+        if self.mindmap_window is None:
+            from .mindmap_window import MindMapWindow
+
+            self.mindmap_window = MindMapWindow(self)
+        self._show_window(self.mindmap_window)
+        if path is not None:
+            self.mindmap_window.open_note(path)
+
     def open_daily_note(self) -> None:
         self.open_notes(self.refresh_daily_note(force=True))
 
@@ -2889,7 +2921,6 @@ class PomoApp(QObject):
             self.chat.shutdown()
         self.engine.shutdown()
         self.wallpaper.shutdown()  # your own wallpaper back before Pomo goes
-        self.lights.shutdown()     # and your own lighting
         self.settings.cycle_index = self.engine.cycle_index
         self.settings.cycle_date = date.today().isoformat()
         self._save_timer.stop()

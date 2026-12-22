@@ -60,6 +60,8 @@ class FlavorTests(unittest.TestCase):
         self.assertEqual(free_flavor([]), 0)
         self.assertEqual(free_flavor([0, 1, 3]), 2)
         self.assertEqual(free_flavor(range(8)), 0)
+        self.assertEqual(free_flavor([0], preferred=4), 4)  # the agent's own flavor, while it's free
+        self.assertEqual(free_flavor([4], preferred=4), 0)
         self.assertEqual(len(m.FLAVORS), 8)
         self.assertEqual(len({f.body for f in m.FLAVORS}), 8)
 
@@ -70,11 +72,14 @@ class FlavorTests(unittest.TestCase):
             try:
                 for sid in ("a", "b", "c"):
                     hub.handle({"v": 1, "event": "SessionStart", "session": sid, "cwd": rf"C:\code\{sid}"})
-                self.assertEqual([hub.sessions[s].flavor for s in "abc"], [0, 1, 2])
+                # the first Claude session gets Claude's own mochi (Peach), the next ones the first free flavors
+                self.assertEqual([hub.sessions[s].flavor for s in "abc"], [4, 0, 1])
                 hub.handle({"v": 1, "event": "SessionEnd", "session": "b", "cwd": r"C:\code\b"})
                 hub.handle({"v": 1, "event": "SessionStart", "session": "d", "cwd": r"C:\code\d"})
-                self.assertEqual(hub.sessions["d"].flavor, 1)
-                self.assertEqual(hub.sessions["a"].flavor, 0)  # nobody changes color while it runs
+                self.assertEqual(hub.sessions["d"].flavor, 0)
+                self.assertEqual(hub.sessions["a"].flavor, 4)  # nobody changes color while it runs
+                hub.handle({"v": 1, "event": "SessionStart", "session": "x", "cwd": r"C:\code\x", "agent": "codex"})
+                self.assertEqual(hub.sessions["x"].flavor, 7)  # Codex's own: Snow
             finally:
                 hub.shutdown()
                 QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
@@ -94,6 +99,43 @@ class ShownTests(unittest.TestCase):
         shown, more = m.shown(crew, 4)
         self.assertEqual(more, 2)
         self.assertEqual([s.id for s in shown], ["s1", "s3", "s4", "s5"])  # still in start order
+
+
+class SeatTests(unittest.TestCase):
+    def test_every_agent_has_a_mochi_even_with_nothing_running(self):
+        shown, more = m.crew([], {"claude": True}, 4)
+        self.assertEqual([s.agent for s in shown], ["claude", "codex", "gemini"])
+        self.assertTrue(all(isinstance(s, m.Seat) for s in shown))
+        self.assertEqual([s.connected for s in shown], [True, False, False])
+        self.assertEqual(more, 0)
+        self.assertEqual(m.mood_of(shown[0], NOW), "nap")
+        self.assertIn("Connect it in Settings > Agents", m.tip(shown[1], NOW))
+        self.assertIn("no Claude Code session", m.tip(shown[0], NOW))
+        self.assertTrue(m.needs_connecting(shown[1]))
+        self.assertFalse(m.needs_connecting(shown[0]))
+
+    def test_a_session_takes_its_agents_seat(self):
+        codex = session(0, "working", 1)
+        codex.agent = "codex"
+        shown, _ = m.crew([codex], {}, 4)
+        self.assertEqual([(s.agent, isinstance(s, m.Seat)) for s in shown],
+                         [("claude", True), ("codex", False), ("gemini", True)])
+
+    def test_seats_only_fill_room_left_over(self):
+        shown, more = m.crew([session(i, "working", 1) for i in range(3)], {}, 4)
+        self.assertEqual(len(shown), 4)
+        self.assertEqual(sum(isinstance(s, m.Seat) for s in shown), 1)  # room for one: Codex's
+        shown, more = m.crew([session(i, "working", 1) for i in range(6)], {}, 4)
+        self.assertFalse(any(isinstance(s, m.Seat) for s in shown))
+        self.assertEqual(more, 2)  # only sessions count
+
+    def test_the_seat_keeps_its_agents_flavor(self):
+        self.assertEqual(m.Seat("claude").flavor, 4)
+        self.assertEqual(m.Seat("codex").flavor, 7)
+        self.assertEqual(m.Seat("gemini").flavor, 1)
+
+    def test_a_faded_mochi_still_draws(self):
+        self.assertFalse(m.pixmap(7, "nap", 26, 1.0, True).isNull())
 
 
 class CrewTests(unittest.TestCase):
@@ -173,6 +215,8 @@ class _Ctrl:
                                       live_sessions=lambda: list(d.values()))
 
     def idle_seconds(self): return 0.0
+    def agent_connections(self): return {"claude": True}
+    def open_settings(self, tab=None): self.opened.append(("settings", tab))
     def agent_signal(self): return self.agents.signal()
     def current_outfit(self): return "blossom"
     def pomo_listening(self): return False
@@ -205,7 +249,14 @@ class IslandTests(unittest.TestCase):
         self.isl._crew_w = self.isl._crew_width()
 
     def test_the_pill_widens_for_each_mochi_and_shrinks_back(self):
-        base = self.isl._pill()[0].width()
+        self.ctrl.settings.agent_mochis = False
+        self.settle_width()
+        plain = self.isl._pill()[0].width()
+        self.ctrl.settings.agent_mochis = True
+        self.settle_width()
+        base = self.isl._pill()[0].width()  # nothing running: each agent's mochi naps there anyway
+        self.assertLess(plain, base)
+        self.assertEqual(len(self.isl._mochi_places()), 3)
         self.ctrl.set_sessions([live(0)])
         self.settle_width()
         one = self.isl._pill()[0].width()
@@ -215,7 +266,7 @@ class IslandTests(unittest.TestCase):
         self.ctrl.set_sessions([live(i) for i in range(6)])
         self.settle_width()
         six = self.isl._pill()[0].width()
-        self.assertLess(base, one)
+        self.assertEqual(base, one)  # Claude's session took Claude's seat
         self.assertLess(one, four)
         self.assertLess(four, six)  # the "+2"
         self.assertEqual(len(self.isl._mochi_places()), 4)
@@ -223,6 +274,21 @@ class IslandTests(unittest.TestCase):
         self.ctrl.set_sessions([])
         self.settle_width()
         self.assertEqual(self.isl._pill()[0].width(), base)
+        self.assertFalse(self.isl.grab().isNull())
+
+    def test_an_unconnected_agents_mochi_opens_the_agent_settings(self):
+        seats = self.isl._mochi_places()
+        codex = next(s for s, _a, _z in seats if s.agent == "codex")
+        claude = next(s for s, _a, _z in seats if s.agent == "claude")
+        self.isl.open_mochi(codex.id)
+        self.assertEqual(self.ctrl.opened[-1], ("settings", "Agents"))
+        self.isl.open_mochi(claude.id)  # connected, just nothing running
+        self.assertEqual(self.ctrl.opened[-1], ("agents", "island"))
+        self.assertEqual(self.isl._mochi_session(f"mochi:{codex.id}").agent, "codex")
+
+    def test_the_open_island_keeps_the_line_for_napping_mochis(self):
+        self.isl._expand = 1.0
+        self.assertEqual(self.isl._agent_line()[0], "Your agents are napping")
         self.assertFalse(self.isl.grab().isNull())
 
     def test_mochis_sit_after_pomo_and_before_the_time(self):
@@ -299,13 +365,15 @@ class OrbTests(unittest.TestCase):
 
         ctrl = _Ctrl()
         ctrl.settings.show_buddy = False
+        ctrl.settings.agent_mochis = False
         orb = OrbWidget(ctrl)
         try:
             orb.show()
             self.assertFalse(orb._frames.isActive())
-            ctrl.set_sessions([live(0)])
+            ctrl.settings.agent_mochis = True
             orb.on_agents_changed()
             self.assertTrue(orb._frames.isActive())
+            self.assertEqual(len(orb._mochi_places()), 3)  # napping, nothing running
         finally:
             _close(orb)
 
@@ -319,11 +387,17 @@ class AgentsTabTests(unittest.TestCase):
         card = AgentsCard(ctrl)
         try:
             card.refresh()
-            self.assertEqual(card.list.count(), 2)
+            self.assertEqual(card.list.count(), 4)  # the two sessions, then Codex's and Gemini's napping mochis
             self.assertFalse(card.list.item(0).icon().isNull())
             self.assertIn("Strawberry", card.list.item(0).toolTip() + card.list.item(1).toolTip())
+            self.assertIn("Codex CLI: not connected", card.list.item(2).text())
+            opened = []
+            ctrl.open_settings = lambda tab=None: opened.append(tab)
+            card._clicked(card.list.item(2))
+            self.assertEqual(opened, ["Agents"])
             ctrl.settings.agent_mochis = False
             card.refresh()
+            self.assertEqual(card.list.count(), 2)
             self.assertTrue(card.list.item(0).icon().isNull())
         finally:
             _close(card)
