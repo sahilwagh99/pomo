@@ -37,6 +37,8 @@ jobs:
 
       - name: Build
         shell: cmd
+        env:
+          PYTHONFAULTHANDLER: "1"  # if a test crashes Python, print every thread's stack
         run: build.bat
 
       # Pomo checks a downloaded update against this before offering to install it

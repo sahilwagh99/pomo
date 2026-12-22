@@ -633,7 +633,7 @@
       <h2>For developers</h2>
       <h3>Run from source</h3>
       <pre><code>.\run.bat</code></pre>
-      <p>The first run creates a <code>.venv</code> and installs the dependencies (PySide6 and the Anthropic SDK). <code>.\run.bat --demo</code> fills the dashboard with sample history in a separate data folder. Run the tests with <code>python -m unittest discover -s tests -t .</code>, and <code>python main.py --media-check</code> shows what Pomo sees playing.</p>
+      <p>The first run creates a <code>.venv</code> and installs the dependencies (PySide6 and the Anthropic SDK). <code>.\run.bat --demo</code> fills the dashboard with sample history in a separate data folder. Run the tests with <code>python tools\run_tests.py</code> (each module in a Python of its own, as the build does), and <code>python main.py --media-check</code> shows what Pomo sees playing.</p>
       <h3>Build the installer</h3>
       <p>Install <a href="https://jrsoftware.org/isinfo.php">Inno Setup 6</a> (<code>winget install JRSoftware.InnoSetup</code>), then run <code>.\build.bat</code>. It runs the tests, then writes <code>dist\Pomo-Setup.exe</code> and <code>dist\Pomo-portable.zip</code>.</p>
       <h3>Publish a release</h3>

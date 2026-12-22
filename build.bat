@@ -21,7 +21,8 @@ echo [1/6] Installing dependencies...
 %PY% -m pip install --quiet --disable-pip-version-check -r requirements.txt pyinstaller || goto :error
 
 echo [2/6] Running tests...
-%PY% -m unittest discover -s tests -t . || goto :error
+rem one module per process: see tools\run_tests.py
+%PY% tools\run_tests.py || goto :error
 
 echo [3/6] Preparing icon, wizard images and version info...
 set "APP_VERSION="
