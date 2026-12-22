@@ -129,7 +129,7 @@ def paint_aura(p: QPainter, c: QPointF, rx: float, ry: float, s: float, t: float
         y = c.y() + ry * 0.9 - u * ry * 3.2 * level
         r = s * 0.022 * (1.0 - u * 0.6)
         ember = QColor(GOLD_LIGHT if i % 2 else EMBER)
-        ember.setAlphaF(max(0.0, (1.0 - u) * level))
+        ember.setAlphaF(max(0.0, min(1.0, (1.0 - u) * level)))  # level runs past 1 at full strength
         p.setBrush(ember)
         p.drawPolygon([QPointF(x, y - r * 1.6), QPointF(x + r, y), QPointF(x, y + r * 1.6), QPointF(x - r, y)])
     if level > 0.35:
