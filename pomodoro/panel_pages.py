@@ -261,6 +261,9 @@ class QuickNoteCard(Card):
             self.jot.clear()
 
 
+DIAGRAMS_FOLDER, MINDMAPS_FOLDER = "Diagrams", "Mind maps"  # where the builders keep what you save
+
+
 class NotesPage(Page):
     def __init__(self, ctrl):
         super().__init__(ctrl)
@@ -269,9 +272,21 @@ class NotesPage(Page):
         recent.action("plus", "New note", self._new)
         recent.action("calendar", "Today's note", ctrl.open_daily_note)
         self.recent = QListWidget()
-        self.recent.itemClicked.connect(lambda item: ctrl.open_notes(Path(item.data(Qt.UserRole))))
+        self.recent.itemClicked.connect(lambda item: self._open(Path(item.data(Qt.UserRole))))
         recent.body.addWidget(self.recent, 1)
         self.add(recent, 1)
+        from .panel_pomo import Tile, card_width, tiles  # (panel_pomo imports this module)
+
+        draw = Card(ctrl, "Draw", card_width(1))
+        draw.title.setMinimumHeight(26)  # level with the titles beside it, which have buttons
+        aside = lambda fn: lambda: (ctrl.panel_aside(), fn())  # noqa: E731
+        draw.body.addLayout(tiles(
+            Tile(ctrl, "diagram", "Diagram", aside(ctrl.open_diagrams),
+                 "Type Mermaid code and see the diagram beside it"),
+            Tile(ctrl, "mindmap", "Mind map", aside(ctrl.open_mindmap), "Map out an idea, branch by branch"),
+            columns=1))
+        draw.body.addStretch(1)
+        self.add(draw)
         sticky = Card(ctrl, "Sticky notes", 300)
         sticky.action("plus", "New sticky note", lambda: ctrl.stickies.new_note())
         self.show_btn = sticky.action("popout", "Show them all", lambda: (ctrl.panel_aside(), ctrl.stickies.show_all()))
@@ -279,6 +294,15 @@ class NotesPage(Page):
         self.stickies.itemClicked.connect(self._show_sticky)
         sticky.body.addWidget(self.stickies, 1)
         self.add(sticky)
+
+    def _open(self, path: Path) -> None:
+        """A recent note: diagrams and mind maps open where you can draw them, the rest in your notes."""
+        builder = {DIAGRAMS_FOLDER: self.ctrl.open_diagrams, MINDMAPS_FOLDER: self.ctrl.open_mindmap}.get(path.parent.name)
+        if builder is not None:
+            self.ctrl.panel_aside()
+            builder(path)
+        else:
+            self.ctrl.open_notes(path)
 
     def _new(self) -> None:
         self.ctrl.open_notes()
@@ -450,7 +474,12 @@ class AgentsCard(Card):
         self.action("gear", "Agent settings", lambda: ctrl.open_settings("Agents"))
         self.list = QListWidget()
         self.list.setIconSize(QSize(MOCHI_ICON, MOCHI_ICON))
+        self.list.itemClicked.connect(self._clicked)
         self.body.addWidget(self.list, 1)
+
+    def _clicked(self, item: QListWidgetItem) -> None:
+        if item.data(Qt.UserRole) == "connect":  # an agent that isn't connected yet: where to connect it
+            self.ctrl.open_settings("Agents")
 
     def refresh(self) -> None:
         from . import agent_mochi
@@ -474,6 +503,24 @@ class AgentsCard(Card):
                 color = {"working": t.focus, "waiting": t.short, "approval": t.short}.get(session.status, t.muted)
                 item.setData(Qt.DecorationRole, QColor(color))
             self.list.addItem(item)
+        if mochis:  # every other agent's mochi, napping (and faded until you connect it)
+            connections = self.ctrl.agent_connections() if hasattr(self.ctrl, "agent_connections") else {}
+            running = {s.agent for s in sessions}
+            for kind in agent_mochi.KINDS:
+                if kind in running:
+                    continue
+                seat = agent_mochi.Seat(kind, bool(connections.get(kind)))
+                text = (f"{seat.project}: connected, no session right now" if seat.connected
+                        else f"{seat.project}: not connected (click to connect)")
+                item = QListWidgetItem(text)
+                item.setForeground(QColor(t.ink if seat.connected else t.muted))
+                item.setIcon(QIcon(agent_mochi.pixmap(seat.flavor, "nap", MOCHI_ICON, self.devicePixelRatioF(),
+                                                      not seat.connected)))
+                item.setToolTip(agent_mochi.tip(seat))
+                if not seat.connected:
+                    item.setData(Qt.UserRole, "connect")
+                self.list.addItem(item)
+            return
         if not sessions:
             empty = QListWidgetItem("No coding agents running. Connect Claude Code, Codex or Gemini in Settings.")
             empty.setFlags(Qt.NoItemFlags)

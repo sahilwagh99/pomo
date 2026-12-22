@@ -237,11 +237,9 @@ class IslandWidget(QWidget):
         self.update()
 
     def _crew(self) -> tuple[list, int]:
-        """The agent sessions whose mochis sit on the pill, in the order they started, and how many more there are."""
-        hub = getattr(self.ctrl, "agents", None)
-        if hub is None or not hub.sessions or not getattr(self.ctrl.settings, "agent_mochis", True):
-            return [], 0
-        return agent_mochi.shown(hub.sessions.values(), MOCHI_MAX)
+        """The mochis on the timer (running sessions, and a napping one for each agent without a session),
+        and how many more sessions there are."""
+        return agent_mochi.crew_of(self.ctrl, MOCHI_MAX)
 
     def _crew_width(self) -> float:
         if self._gaming():
@@ -276,8 +274,8 @@ class IslandWidget(QWidget):
     def _mochi_session(self, hot: str | None):
         if not hot or not hot.startswith("mochi:"):
             return None
-        hub = getattr(self.ctrl, "agents", None)
-        return hub.sessions.get(hot[len("mochi:"):]) if hub is not None else None
+        sid = hot[len("mochi:"):]
+        return next((s for s in self._crew()[0] if s.id == sid), None)
 
     def _music_shown(self) -> bool:
         return self.ctrl.settings.music_controls and getattr(self.ctrl, "track", None) is not None
@@ -606,7 +604,8 @@ class IslandWidget(QWidget):
     def _agent_line(self) -> tuple[str, str] | None:
         hub = getattr(self.ctrl, "agents", None)
         if hub is None or not hub.sessions:
-            return None
+            # no agents running: the line stays for their napping mochis
+            return ("Your agents are napping", "") if self._crew()[0] else None
         return hub.headline(), hub.signal() or ""
 
     def _paint_expanded(self, p: QPainter, accent: QColor) -> None:
@@ -914,10 +913,14 @@ class IslandWidget(QWidget):
             self._trigger(pressed)
 
     def open_mochi(self, sid: str) -> None:
-        """A mochi was clicked: it jumps, and your agents open in the panel."""
+        """A mochi was clicked: it jumps, and your agents open in the panel (or, for an agent that isn't
+        connected yet, Settings > Agents)."""
         self.interacted.emit()
         self.crew.hop(sid)
-        self.ctrl.open_panel(tab="agents", attached="island")
+        if agent_mochi.needs_connecting(self._mochi_session(f"mochi:{sid}")) and hasattr(self.ctrl, "open_settings"):
+            self.ctrl.open_settings("Agents")
+        else:
+            self.ctrl.open_panel(tab="agents", attached="island")
 
     def mouseDoubleClickEvent(self, event) -> None:
         pos = event.position()

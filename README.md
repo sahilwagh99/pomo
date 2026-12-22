@@ -58,6 +58,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 - **Your path as a game.** Focus earns XP and levels, and your path becomes a skill tree where each finished step unlocks with a burst. The big picture maps how your steps connect, and a focus wallpaper gives your desktop a calm landscape while you work, a new one every few minutes if you like.
 - **Habits, with a rank to earn.** Track your habits month by month, like a habit tracker spreadsheet (or import yours from Excel). Every day is a ranked match: +30 points for reaching your daily target, +15 for half of it, -30 for less. Climb eight medals from Rookie to Eternal, worn on your timer with an arc that fills toward your next star.
 - **Notes that link up.** Markdown notes that format as you type, `[[links]]` between them, #tags, search and a graph of how it all connects. They're plain files in a folder (Obsidian opens it too), with a note for each step and task, and a daily note Pomo fills with your focus sessions.
+- **Diagrams and mind maps.** Type Mermaid code and see the diagram right beside it, or map out an idea branch by branch. Both save into your notes.
 - **Sticky notes.** As many as you like, anywhere on your screen, in your theme's colors, with bullets, tick-boxes and strikethrough. Set one to remind you at 6 PM and it bounces to the front while Pomo hops and tells you.
 - **App lock.** Games and other apps you lock are put away while you focus, with a card to get you back to work.
 - **Ultra focus.** For the days you need to go all in: Pomo powers up (spiky golden hair, fire in his eyes, a crackling golden aura) and the apps you drag in stay blocked, breaks included, until you power down.
@@ -299,12 +300,11 @@ Games show progress all the time; studying almost never does. So Pomo does.
 - **XP and levels.** Focus earns 1 XP a minute, a finished step 50, teaching Pomo 20 and a review card you get right 3. Levels take a little longer each time, with ranks from Sprout to Apprentice, Explorer, Scholar, Expert, Sage and Legend. The session card shows what you earned and how far the next level is, and levelling up gets confetti. Your first XP counts the focus you've already done.
 - **Skill tree** (*Study > Skill tree*, the **Skill tree** button in My path and on the dashboard, or on the card when you finish a step). Your path climbs from the bottom to your goal at the top: done steps glow green with a check, today's step pulses with Pomo standing beside it, and the rest wait with a lock. Each step you finish unlocks with a burst of petals the next time you look. Click a step to start it, or to teach Pomo one you've finished.
 - **Big picture** (*Study > Big picture*, or the tab next to the skill tree). Your milestones as islands along a road, with Pomo sitting on today's step. With an AI key, Pomo draws how your steps connect: a short summary of the path, what each step lets you do, and arrows between steps that help each other ("pandas groupby is the same idea as GROUP BY"). Click a step to see what it builds on and what it leads to. It's drawn once and kept; **Redraw** after you change your path. Drawing it sends your goal and your milestones' and steps' names to your AI provider.
-- **Lighting sync** (*Settings > Appearance*, off unless you turn it on). Your RGB keyboard, mouse and anything else with lights glow in Pomo's colors: focus is steady in your focus color and pulses softly in the last minute, a break breathes in its color, a pause dims it, and a finished session flashes the next one's color. Pomo's soft pastels are turned into colors an LED can show. Between sessions, when you turn it off and when Pomo quits, each device gets its own effect back. It works through [OpenRGB](https://openrgb.org), which supports most brands, and Pomo sets it up for you: **Install OpenRGB** installs it with winget (Windows asks for permission once), and while the sync is on Pomo starts OpenRGB with its server, waiting in the tray (turn off *Start OpenRGB and its server for me* to do that yourself). If OpenRGB is already open without its server, Pomo leaves it be and tells you where to turn the server on. The status line shows what it's lighting. Pomo never writes to a device itself. A device with only a "Static" mode gets each color once, without animation, since some save their mode to memory on every change. If a maker's own app keeps taking the lights back, close it while you focus.
-- **Focus wallpaper** (*Settings > Focus*, off unless you turn it on). When a focus session starts, your desktop wallpaper becomes a calm landscape in your theme's colors (a soft dawn, or a moonlit night on dark themes), with nothing written on it. There are seven scenes: misty hills, a mountain lake, a quiet sea, a pine forest, desert dunes, the northern lights and a city at dusk. Pick one, or leave it on **Change by itself**: each session starts with the next scene, and it moves on every 10 minutes of focus (or whatever you set, or once a session). When the session ends, a break starts or Pomo quits, each monitor gets its own wallpaper back. Pomo notes your wallpaper before changing anything, so if Pomo or your PC stops mid-session, it comes back the next time Pomo starts; if you pick a new wallpaper while focusing, that one stays. A slideshow or Windows Spotlight is left alone.
+- **Focus wallpaper** (*Settings > Focus*, off unless you turn it on). When a focus session starts, your desktop wallpaper becomes a calm landscape in your theme's colors (a soft dawn, or a moonlit night on dark themes), with nothing written on it. There are thirteen scenes: misty hills, a mountain lake, a quiet sea, a pine forest, desert dunes, the northern lights, a city at dusk, a cherry blossom river, tea terraces, a bamboo grove, a snowy village, lavender fields and sky lanterns. Pick one, or leave it on **Change by itself**: each session starts with the next scene, and it moves on every 10 minutes of focus (or whatever you set, or once a session). When the session ends, a break starts or Pomo quits, each monitor gets its own wallpaper back. Pomo notes your wallpaper before changing anything, so if Pomo or your PC stops mid-session, it comes back the next time Pomo starts; if you pick a new wallpaper while focusing, that one stays. A slideshow or Windows Spotlight is left alone.
 
 <div align="center"><img src="docs/skill_tree.png" alt="The skill tree at level 23, with Read a CSV unlocking in a burst of petals and Pomo beside today's step; and the big picture, with milestones as islands, arrows between connected steps and what Group and summarise leads to" width="100%"></div>
 
-<div align="center"><img src="docs/focus_wallpaper.png" alt="The focus wallpaper's seven scenes: misty hills, a mountain lake, a quiet sea by moonlight, a pine forest, desert dunes, the northern lights, a city at dusk and the lake at night" width="100%"></div>
+<div align="center"><img src="docs/focus_wallpaper.png" alt="The focus wallpaper's thirteen scenes in light and dark themes: misty hills, a mountain lake, a quiet sea by moonlight, a pine forest, desert dunes, the northern lights, a city at dusk, a cherry blossom river, tea terraces, a bamboo grove, a snowy village, lavender fields, sky lanterns at night, and a few of them again after dark" width="100%"></div>
 
 ### App lock
 
@@ -373,6 +373,33 @@ Little notes for your screen. The sticky-note button on the timer (beside Pomo o
 
 <div align="center"><img src="docs/stickies.png" alt="Sticky notes in a light and a dark theme, with checklists, one with a reminder at 6:00 PM and one ringing now" width="620"></div>
 
+## Diagrams and mind maps
+
+Two ways to draw out what you're learning or planning, both on the **Draw** card of the panel's Notes tab. Everything you make is saved as a plain Markdown note, so it's searchable, linkable and opens in Obsidian too.
+
+### Mermaid diagrams
+
+Type [Mermaid](https://mermaid.js.org) code on the left and the diagram draws itself on the right as you type, in your theme's colors. It works offline: Pomo draws it all itself.
+
+- **Flowcharts, sequence diagrams, state diagrams, pie charts and mind maps.** Start from one of the *Templates*, or paste in code from anywhere. Flowcharts get every node shape, arrow and subgraph, and sequence diagrams their loops, notes and activations. The code side has line numbers and colors, and Tab indents. (Class diagrams and Gantt charts aren't drawn yet.)
+- **Mistakes are pointed out kindly.** If a line doesn't make sense, the diagram keeps its last good drawing and tells you which line to look at.
+- **Kept as a note.** Save (Ctrl+S) puts it in the *Diagrams* folder of your notes as a Mermaid block, which GitHub, Obsidian and Notion draw too, and *Open* brings any of them back. What you're typing is kept as a draft until you save, even if Pomo closes.
+- **Take it anywhere.** *Export PNG* or *Export SVG* saves a picture, and *Copy image* puts one on the clipboard to paste into a chat or a doc. Ctrl+wheel zooms and dragging moves the diagram around.
+
+<div align="center"><img src="docs/diagrams.png" alt="The diagram builder: Mermaid code for a morning routine flowchart on the left, and the flowchart drawn on the right, from Wake up through Coffee or tea to Focus" width="100%"></div>
+
+### Mind maps
+
+Your main idea sits in the middle, and its branches spread out to the left and right, each in its own pastel color.
+
+- **Keyboard first.** Tab adds an idea under the one you picked, Enter adds one beside it, and you just start typing to name it. F2 or a double-click renames it, Delete removes it with everything under it, Space folds a branch away, the arrow keys move around and Alt+Up or Alt+Down reorders.
+- **Drag to rearrange.** Drag an idea onto another to move it there, with everything under it. Drag the empty space to look around, Ctrl+wheel zooms and Ctrl+0 fits the whole map.
+- **Undo anything.** Ctrl+Z and Ctrl+Y, even after New or Open.
+- **Kept as a note.** Save (Ctrl+S) puts the map in the *Mind maps* folder of your notes as a bulleted outline. Any note with a bulleted outline (or a Mermaid mindmap) opens as a map. What you're working on is kept as a draft until you save, even if Pomo closes.
+- **Share it.** *Export PNG* saves a picture of the map, and *Copy as Mermaid* copies it as a Mermaid mindmap for GitHub, Notion or Obsidian.
+
+<div align="center"><img src="docs/mind_map.png" alt="A mind map of SQL: the main idea in the middle, with Basics, Joins, Indexes and Practice branching out in pink, blue, yellow and green, and the ideas under each" width="100%"></div>
+
 ## The panel
 
 Rest the mouse on the island for a moment, or click it, and a wide panel drops down from the top of the screen like a notch opening up. With the orb, click its face (away from Pomo and the buttons) and the panel opens beside it. It closes when the mouse leaves it, unless you pin it, you're typing in it, or a menu is open; Esc closes it too. Turn it off in *Settings > General* to have the island open up the classic way.
@@ -390,7 +417,7 @@ Along the top: the tabs, the date and time, and quick buttons for Ultra focus, a
 | Home | The timer with Pomo, the clock and today's weather, quick controls (volume, brightness, speakers, lock, Ultra focus, mic, screenshot, a sticky note, focus sounds) and a quick note |
 | Pomo | Everything that used to be in the right-click menu, as buttons: Ask Pomo, Talk, Park a thought and your parked thoughts; Study (today's step, my path, skill tree, big picture, study log, Teach Pomo, review cards, ride the urge, the step's note); Games, Breathe, Pomo's room and today's quests; every theme as a swatch, Pomo's outfit, island or orb, and the daily goal; updates, run on startup, hide the timer and quit |
 | Timer | The timer, focus, short break or long break (switching keeps a running timer running), +1, +5, +10 and -1 minute, *just 10 minutes*, your plan (skip to the next task, clear it, your task's note) and today's pomodoros |
-| Notes | A quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes and your sticky notes |
+| Notes | A quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes, your sticky notes, and Draw: the [diagram and mind map builders](#diagrams-and-mind-maps) |
 | Music | What's playing, with its cover and controls, and the focus sounds |
 | Agents | Your coding agents, working, waiting or done, and the changes waiting for your review |
 | Habits | Your rank, today's step and today's habits to tick |
@@ -495,7 +522,7 @@ What you get:
 
 ### A mochi for every agent
 
-Each coding agent gets its own little mochi on the timer, right next to Pomo, in its own color (Strawberry, Blueberry, Custard, Taro and more). You can tell what every agent is doing at a glance:
+Each coding agent gets its own little mochi on the timer, right next to Pomo, in its own color: Claude Code is Peach, Codex CLI is Snow and Gemini CLI is Blueberry, and when more sessions run at once they get Strawberry, Custard, Taro and more. The mochis are there from the start, even before you connect anything: an agent with no session running naps on the timer, and one you haven't connected yet is faded, so you can see who's there to connect. You can tell what every agent is doing at a glance:
 
 - **Naps** while the agent is idle, or has gone quiet for 10 minutes: eyes closed, a slow breath and a drifting "z".
 - **Sweats** while it works: a busy little bounce and a drop of sweat.
@@ -506,7 +533,7 @@ Each coding agent gets its own little mochi on the timer, right next to Pomo, in
 
 On the island the mochis sit between Pomo and the time, and the pill grows a little for each. With more than four agents, the ones that need you or are busy get the seats and the rest show as *+2*. On the orb they sit on the rim, beside Pomo. Each agent keeps its mochi while it runs, and the same mochi shows in the panel's Agents tab.
 
-Hover a mochi to see which project it is and what it's doing; rest on it and the panel opens on your agents. Click it and it jumps, and your agents open in the panel. Turn the mochis off in *Settings > Agents* to get the small status dot back.
+Hover a mochi to see which project it is and what it's doing; rest on it and the panel opens on your agents. Click it and it jumps, and your agents open in the panel (click a faded one and *Settings > Agents* opens, where you connect it). Turn the mochis off in *Settings > Agents* to get the small status dot back.
 
 ### Codex CLI and Gemini CLI
 
@@ -661,7 +688,7 @@ Open it with the chart button on the timer, from the top of the panel or by doub
 | Timer | Focus, short and long break lengths; long break interval; daily goal (the timer always flows on until you pause it) |
 | Focus | Session ratings and length tips, Pomo cheering you on, away detection, the distraction check-in and its list, quiet focus, the break card, "Where was I?" when a break ends, naming sessions after your project (ask, automatically or off), daily quests, the morning card, the starter session's length, the evening study log, app lock and its apps, the learning loop, Study with Pomo, the focus wallpaper, its scene and how often it changes, the focus ladder |
 | Alerts | Notifications, pop-up card, sound, volume, repeats, idle reminder |
-| Appearance | Theme, timer style (island or orb), show Pomo, Pomo's outfit, Pomo dressing for what you're doing, tuck the island away when idle, orb size, opacity, fade while focusing, always on top, show task, colors for each mode, lighting sync and its brightness |
+| Appearance | Theme, timer style (island or orb), show Pomo, Pomo's outfit, Pomo dressing for what you're doing, tuck the island away when idle, orb size, opacity, fade while focusing, always on top, show task, colors for each mode |
 | Agents | Connect or disconnect Claude Code, Codex CLI and Gemini CLI, a mochi for every agent, suggesting reviews of agent changes, answer permission requests in Pomo, how long to wait for your answer, finish notifications, answering Claude's questions, replying when a turn ends (and how long the agent waits), break suggestions for long agent tasks |
 | AI | Provider and model for Ask Pomo, your key for each provider (save, check, remove), load your models, when to offer the day review, who hears you when you talk to Pomo, reading replies aloud, the voice and Pomo's own cute voice |
 | Shortcuts | Global shortcuts on or off, and each key combination (including the talk shortcut) |
@@ -787,6 +814,10 @@ pomodoro/medals.py          the rank medals, and the rank's arc and bar
 pomodoro/habit_window.py    the habit tracker window and the habit editor
 pomodoro/notes.py           notes on disk: links, tags, backlinks, search, renaming, the daily note
 pomodoro/notes_window.py    the notes window: the Markdown editor, the side panels and the graph
+pomodoro/mermaid.py         Mermaid diagrams: reading the code, laying it out and drawing it
+pomodoro/diagram_window.py  the diagram builder: the code on the left, the diagram on the right
+pomodoro/mindmap.py         mind maps: the tree, Markdown and Mermaid in and out, layout and drawing
+pomodoro/mindmap_window.py  the mind map builder: editing in place, dragging, saving
 pomodoro/stickies.py        sticky notes: each little window, and saving them
 pomodoro/panel.py           the panel: its window, tabs, quick actions and the cards pages are built from
 pomodoro/panel_home.py      the Home tab, and the list of tabs
@@ -798,7 +829,6 @@ pomodoro/panel_system.py    the System tab and Home's quick controls
 pomodoro/panel_gaming.py    the Gaming tab
 pomodoro/system.py          volume, speakers, mic, brightness, Bluetooth, lock and screenshot (Core Audio, WMI, WinRT)
 pomodoro/weather.py         the weather, from Open-Meteo
-pomodoro/rgb.py             lighting sync: RGB keyboards and mice in Pomo's colors, through OpenRGB's SDK server
 pomodoro/gaming.py          gaming mode: when it's on, and how the timer shows the readings
 pomodoro/gamedetect.py      what's in front, and whether it's a game
 pomodoro/telemetry.py       CPU, GPU, memory, temperatures and FPS (PDH, D3DKMT, RivaTuner, HWiNFO, PresentMon)

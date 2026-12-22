@@ -23,7 +23,7 @@ from functools import lru_cache
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 
-from .agents import MOCHI_FLAVORS
+from .agents import HOME_FLAVOR, MOCHI_FLAVORS
 from .pomo import BLUSH, BODY_RY, EYE, OUTLINE, SHINE, SNOOZE, Pomo
 
 
@@ -51,6 +51,42 @@ SWEAT = QColor("#8cc8ef")
 ALERT = QColor("#e8707c")
 MOODS = ("nap", "work", "ask", "wave", "happy")
 assert len(FLAVORS) == MOCHI_FLAVORS
+KINDS = ("claude", "codex", "gemini")  # every agent Pomo can watch, in the order their mochis sit
+KIND_LABELS = {"claude": "Claude Code", "codex": "Codex CLI", "gemini": "Gemini CLI"}
+FADED = 0.45  # a mochi whose agent isn't connected yet
+
+
+@dataclass
+class Seat:
+    """An agent's own mochi while none of its sessions run: always there, napping, and faded until you
+    connect that agent."""
+    agent: str
+    connected: bool = False
+    status: str = "idle"
+    activity: str = ""
+    started: datetime = datetime.min
+    last_event: datetime = datetime.min
+
+    @property
+    def id(self) -> str:
+        return f"home:{self.agent}"
+
+    @property
+    def project(self) -> str:
+        return KIND_LABELS.get(self.agent, self.agent)
+
+    @property
+    def agent_label(self) -> str:
+        return self.project
+
+    @property
+    def flavor(self) -> int:
+        return HOME_FLAVOR.get(self.agent, 0)
+
+
+def _seat_order(s) -> tuple:
+    kind = KINDS.index(s.agent) if s.agent in KINDS else len(KINDS)
+    return kind, s.started, s.id
 
 
 def mood_of(session, now: datetime | None = None) -> str:
@@ -71,6 +107,10 @@ def mood_of(session, now: datetime | None = None) -> str:
 def tip(session, now: datetime | None = None) -> str:
     """A tooltip line about one agent, in its mochi's words."""
     flavor = FLAVORS[session.flavor % len(FLAVORS)].name
+    if isinstance(session, Seat):
+        if not session.connected:
+            return f"{flavor} is waiting for {session.project}\nConnect it in Settings > Agents"
+        return f"{flavor} is napping: no {session.project} session right now"
     who = f"{session.project} ({session.agent_label})"
     mood = mood_of(session, now)
     if mood == "ask":
@@ -91,7 +131,32 @@ def shown(sessions, most: int) -> tuple[list, int]:
     if extra:
         urgency = {"approval": 0, "waiting": 1, "working": 2, "done": 3, "idle": 4}
         sessions = sorted(sessions, key=lambda s: (urgency.get(s.status, 9), -s.last_event.timestamp()))[:most]
-    return sorted(sessions, key=lambda s: (s.started, s.id)), extra
+    return sorted(sessions, key=_seat_order), extra
+
+
+def crew(sessions, connections: dict | None, most: int) -> tuple[list, int]:
+    """Who sits on the timer: the running sessions (see shown), and in the seats left over, a napping mochi
+    for each agent that has no session, connected or not. The count of those that didn't fit is sessions only."""
+    sessions = list(sessions)
+    out, extra = shown(sessions, most)
+    running = {s.agent for s in sessions}
+    for kind in KINDS:
+        if kind not in running and len(out) < most:
+            out.append(Seat(kind, bool((connections or {}).get(kind))))
+    return sorted(out, key=_seat_order), extra
+
+
+def crew_of(ctrl, most: int) -> tuple[list, int]:
+    """The mochis a timer shows for this app (none with the setting off)."""
+    if not getattr(ctrl.settings, "agent_mochis", True):
+        return [], 0
+    hub = getattr(ctrl, "agents", None)
+    connections = ctrl.agent_connections() if hasattr(ctrl, "agent_connections") else {}
+    return crew(hub.sessions.values() if hub is not None else (), connections, most)
+
+
+def needs_connecting(session) -> bool:
+    return isinstance(session, Seat) and not session.connected
 
 
 class Crew:
@@ -140,9 +205,15 @@ class Crew:
                    and self.lift(s.id) == 0.0 for s in sessions)
 
     def paint(self, p: QPainter, session, anchor: QPointF, size: float, now: datetime | None = None) -> None:
-        """Draw one session's mochi, moving on its own clock."""
+        """Draw one session's mochi, moving on its own clock (faded while its agent isn't connected)."""
+        faded = getattr(session, "connected", True) is False
+        if faded:
+            p.save()
+            p.setOpacity(p.opacity() * FADED)
         paint(p, anchor, size, session.flavor, mood_of(session, now), self.phase(session.id),
               self.appear(session.id), self.lift(session.id))
+        if faded:
+            p.restore()
 
 
 def paint(p: QPainter, anchor: QPointF, size: float, flavor: int, mood: str, t: float, appear: float = 1.0,
@@ -307,12 +378,14 @@ def _sparkle(p: QPainter, at: QPointF, r: float, color: QColor) -> None:
 
 
 @lru_cache(maxsize=96)
-def pixmap(flavor: int, mood: str, size: int, dpr: float = 1.0) -> QPixmap:
+def pixmap(flavor: int, mood: str, size: int, dpr: float = 1.0, faded: bool = False) -> QPixmap:
     """A still mochi for lists (the panel's Agents tab): `size` px square, transparent."""
     pm = QPixmap(round(size * dpr), round(size * dpr))
     pm.setDevicePixelRatio(dpr)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
+    if faded:
+        p.setOpacity(FADED)
     body = size * 0.74
     paint(p, QPointF(size / 2, size - body * BODY_RY - size * 0.06), body, flavor, mood, 0.9)
     p.end()
