@@ -7,6 +7,8 @@ from PySide6.QtCore import QPointF, QPropertyAnimation, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QToolButton, QVBoxLayout, QWidget
 
+from .edges import beside_island
+
 SHADOW = 14
 WIDTH = 300
 GAP = 10
@@ -256,10 +258,13 @@ class ToastCard(QWidget):
         screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
         geo = screen.availableGeometry()
         w, h = self.width(), self.height()
+        beside = beside_island(anchor, w, h, geo, GAP, SHADOW)
         if anchor.top() - geo.top() < 60:
             # the island hangs from the top edge: drop the card below it, centered
             x = anchor.center().x() - w // 2
             y = anchor.bottom() + GAP - SHADOW
+        elif beside is not None:  # the island on the bottom or a side: above it, or beside it
+            x, y = beside.x(), beside.y()
         else:
             # beside the orb: prefer its left, bottom edges aligned; flip right if there is no room
             x = anchor.left() - GAP - (w - SHADOW)
