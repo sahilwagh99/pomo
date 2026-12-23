@@ -48,6 +48,32 @@ class CrashLogTests(unittest.TestCase):
         self.assertIn("Qt: QObject::killTimer: Timers cannot be stopped from another thread", text)
         self.assertNotIn("something harmless", text)
 
+    def test_errors_no_one_caught_are_kept(self):
+        import contextlib
+        import io
+        import threading
+
+        path = crashlog.install(self.dir, "9.9.9")
+        shown = io.StringIO()
+        with contextlib.redirect_stderr(shown):  # they still show where they used to
+            try:
+                raise ValueError("a button's handler broke")
+            except ValueError:
+                sys.excepthook(*sys.exc_info())
+
+            def work():
+                raise KeyError("a worker broke")
+
+            worker = threading.Thread(target=work, name="pomo-test-worker")
+            worker.start()
+            worker.join()
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("Python error:", text)
+        self.assertIn("ValueError: a button's handler broke", text)
+        self.assertIn("Python error in thread pomo-test-worker:", text)
+        self.assertIn("KeyError: 'a worker broke'", text)
+        self.assertIn("a button's handler broke", shown.getvalue())
+
     def test_a_long_log_keeps_its_newest_half(self):
         self.dir.mkdir(parents=True)
         (self.dir / "crash.log").write_bytes(b"old\n" * (crashlog.KEEP_BYTES // 2) + b"newest\n")

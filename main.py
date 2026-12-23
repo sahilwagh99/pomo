@@ -13,30 +13,38 @@ HOOK_FLAGS = ("--pomo-hook", "--focusorb-hook")  # the second one is from 1.1 (F
 
 
 def main() -> int:
-    # Qt is imported here, not at the top, so hook runs stay fast
     import argparse
-    import getpass
-    import hashlib
     from pathlib import Path
 
-    from PySide6.QtGui import QFont
-    from PySide6.QtNetwork import QLocalServer, QLocalSocket
-    from PySide6.QtWidgets import QApplication
-
-    from pomodoro import APP_NAME, APP_VERSION, crashlog, ui_gc, winutil
-    from pomodoro.app import PomoApp
-    from pomodoro.config import default_data_dir, migrate_legacy_data
-    from pomodoro.theme import FONT_FAMILY
+    from pomodoro import APP_NAME, APP_VERSION, rescue  # nothing else: whatever breaks Pomo mustn't break its rescue
 
     parser = argparse.ArgumentParser(prog=APP_NAME, add_help=False)
     parser.add_argument("--demo", action="store_true")
     parser.add_argument("--data-dir", type=Path)
     args, _ = parser.parse_known_args()
+    data_dir = rescue.data_dir_of(args.data_dir, args.demo)
+    # if this start fails, the rescue gets the fixed version (or says there's none yet)
+    return rescue.run(lambda guard: start(args, data_dir, guard), data_dir, APP_VERSION)
+
+
+def start(args, data_dir, guard) -> int:
+    # Qt is imported here, not at the top, so hook runs stay fast
+    import getpass
+    import hashlib
+
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QFont
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    from PySide6.QtWidgets import QApplication
+
+    from pomodoro import APP_NAME, APP_VERSION, crashlog, rescue, ui_gc, winutil
+    from pomodoro.app import PomoApp
+    from pomodoro.config import migrate_legacy_data
+    from pomodoro.theme import FONT_FAMILY
+
     if args.data_dir is None:
         migrate_legacy_data()
-    data_dir = args.data_dir or default_data_dir()
-    if args.demo:
-        data_dir = data_dir / "demo"
+    guard.arm()  # after the move from FocusOrb, which only happens into a folder that isn't there yet
 
     winutil.set_app_user_model_id()
     app = QApplication(sys.argv)
@@ -65,6 +73,7 @@ def main() -> int:
     winutil.hold_running_mutex()  # open until Pomo exits: the installer waits on it when Pomo updates itself
 
     ctrl = PomoApp(app, data_dir, demo=args.demo)
+    QTimer.singleShot(rescue.SETTLED_MS, guard.done)  # it started: a crash from now on isn't a failed start
 
     def on_ping() -> None:
         conn = server.nextPendingConnection()
