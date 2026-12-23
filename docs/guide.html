@@ -93,6 +93,8 @@
       <p>Pomo opens as a little island at the top of your screen and says hi. Prefer a round timer you can drag anywhere? Click <b>Switch to orb</b> on the welcome card, or the style button on the timer whenever you like.</p>
       <ul class="dots">
         <li><b>Update:</b> Pomo updates itself. It checks GitHub every hour. When a new version is out, it downloads it in the background, checks it against GitHub's checksum, and pops up <i>Pomo 1.6.1 is available</i> with <b>Update now</b>: one click and Pomo restarts on the new version, history and settings kept. During a focus session the card waits for your break, and when you're away it waits for you to come back. Unanswered, it comes back a couple of hours later; <i>Later</i> waits until tomorrow. With the timer hidden, you get a Windows notification instead: click it to update. On 1.4 or earlier, run the newest installer once; from 1.5 on, updates come to you. The portable zip shows a download link instead.</li>
+        <li><b>Bug fixes go in by themselves:</b> a bug fix (1.17.1 after 1.17.0) doesn't ask. It installs the next time no timer is running or paused and you've stepped away, and when you're back Pomo says <i>Pomo updated itself to 1.17.1</i>. If no such moment comes within two days, it asks like any update. New features always ask. Turn it off in Settings, General.</li>
+        <li><b>If Pomo can't start:</b> it fixes itself. A version that fails at launch gets the fixed version from GitHub, checks it, installs it quietly and opens again. When no fix is out yet, a small Windows message says so and points to <code>crash.log</code>.</li>
         <li><b>Uninstall:</b> <i>Settings &gt; Apps &gt; Installed apps &gt; Pomo</i>. You will be asked whether to keep your history.</li>
         <li><b>No installer:</b> download the <a href="https://github.com/sahilwagh99/pomo/releases/latest/download/Pomo-portable.zip">portable zip</a>, extract it anywhere and run <code>Pomo.exe</code>.</li>
         <li><b>Coming from FocusOrb?</b> Pomo used to be called FocusOrb. Run <code>Pomo-Setup.exe</code> and it removes FocusOrb for you. On its first launch, Pomo brings over your history, settings, saved API key and Claude Code connection. The old <code>%APPDATA%\FocusOrb</code> folder is left in place as a backup.</li>
@@ -626,7 +628,7 @@
         </table>
       </div>
       <h3 id="privacy">Your data</h3>
-      <p>Everything lives in <code>%APPDATA%\Pomo</code>: your settings (with quests, badges, your room, your path and your habits), your history (sessions, ratings, agent activity, parked thoughts, your study log, review cards, urges ridden out and the habits you ticked), the prepared focus sounds, a downloaded update until it's installed, your sticky notes, and your API keys, encrypted. Your notes are Markdown files in your notes folder (<i>Documents\Pomo Notes</i> unless you chose another). Window titles and the Clipboard tab's history are never written to disk, gaming mode's readings stay on your PC, and voice recordings only pass through a temporary file that's deleted right away. To check for updates, Pomo asks GitHub's public API every hour; nothing about you is sent with it.</p>
+      <p>Everything lives in <code>%APPDATA%\Pomo</code>: your settings (with quests, badges, your room, your path and your habits), your history (sessions, ratings, agent activity, parked thoughts, your study log, review cards, urges ridden out and the habits you ticked), the prepared focus sounds, a downloaded update until it's installed, your sticky notes, and your API keys, encrypted. Your notes are Markdown files in your notes folder (<i>Documents\Pomo Notes</i> unless you chose another). Window titles and the Clipboard tab's history are never written to disk, gaming mode's readings stay on your PC, and voice recordings only pass through a temporary file that's deleted right away. To check for updates, Pomo asks GitHub's public API every hour (and once more if it ever fails to start); nothing about you is sent with it.</p>
     </section>
 
     <section id="developers" data-title="For developers">
@@ -669,6 +671,8 @@ pomodoro/audio.py           sound in and out through Windows' waveOut and waveIn
 pomodoro/voice.py           Talk to Pomo: push-to-talk, speech to text, replies read aloud
 pomodoro/taskbar.py         the taskbar button: progress, thumbnail buttons, live preview
 pomodoro/updater.py         updates from GitHub Releases: check, download, verify, install
+pomodoro/releases.py        Pomo's releases on GitHub, with no Qt
+pomodoro/rescue.py          when Pomo can't start: get the fix, or say there's none yet
 pomodoro/ai.py              Ask Pomo: context, streaming replies and key checks
 pomodoro/providers.py       the AI providers and their models
 pomodoro/agent_card.py      Claude Code's questions, prompts and messages, answered in Pomo

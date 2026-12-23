@@ -286,6 +286,7 @@ class Settings:
     start_with_windows: bool = False
     taskbar_button: bool = True  # the countdown on Pomo's taskbar button, with play, pause and skip on hover
     auto_update: bool = True     # check GitHub for new versions, get them ready, and offer a one-click update
+    quiet_updates: bool = True   # bug fixes (1.16.4 after 1.16.3) install themselves while you're away
 
     # Updates (see updater.py)
     last_version: str = ""       # the version that last ran: a change means Pomo was just updated
@@ -297,6 +298,8 @@ class Settings:
     update_notified: str = ""    # the version a "new version available" card was shown for
     update_offered: str = ""     # the day the "ready to update" card was last shown ("Later" means tomorrow)
     update_checked: str = ""     # when GitHub was last asked
+    update_ready_at: str = ""    # when it was downloaded and verified (a bug fix waits this long to go quietly)
+    quiet_updated: bool = False  # the last update went in while you were away: say so when you're back
     dashboard_range: int = 7  # 0 = all time
 
     # Runtime state that survives restarts

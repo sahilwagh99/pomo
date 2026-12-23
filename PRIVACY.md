@@ -1,6 +1,6 @@
 # Pomo privacy policy
 
-*Last updated: November 28, 2026*
+*Last updated: December 23, 2026*
 
 Pomo is a Pomodoro timer for Windows, made by an independent developer. This policy covers Pomo from the Microsoft Store and from GitHub.
 
@@ -17,7 +17,7 @@ Pomo is a Pomodoro timer for Windows, made by an independent developer. This pol
 - **Minutes per app,** only if you turn on the distraction check-in: which app was in front, and for how long. Pomo never looks at what's inside a window.
 - **Your AI key,** if you save one, encrypted with Windows' own data protection so only your Windows account can read it.
 - **Your notes,** as Markdown files in the notes folder you use (*Documents\Pomo Notes* unless you pick another), and your **sticky notes** with Pomo's other data. Neither is ever sent anywhere.
-- **A crash log** (`crash.log`): the time and version each time Pomo starts, and if it ever crashes, which part of Pomo's code each of its threads was running, plus Qt's own error messages. It holds none of your notes, tasks or keys, and it's never sent anywhere: you choose whether to share it with a bug report.
+- **A crash log** (`crash.log`): the time and version each time Pomo starts, and if it ever crashes, which part of Pomo's code each of its threads was running, plus Qt's own error messages and any error Pomo got past. It holds none of your notes, tasks or keys, and it's never sent anywhere: you choose whether to share it with a bug report.
 
 Window titles (for "Where was I?" and naming sessions after your project) are only ever held in memory, never written down. Voice recordings and spoken replies only pass through a temporary file that is deleted as soon as Windows is done with it.
 
@@ -45,7 +45,7 @@ The panel can show the weather from [Open-Meteo](https://open-meteo.com), a free
 
 ### Update checks (GitHub version only)
 
-The version from GitHub asks GitHub's public API for the latest release about once an hour, and downloads the installer when there's a new one. Nothing about you is sent with it. The Microsoft Store version never does this: the Store updates it.
+The version from GitHub asks GitHub's public API for the latest release about once an hour, and downloads the installer when there's a new one. If Pomo ever fails to start, it asks once more, to fetch the fixed version. Nothing about you is sent with it. The Microsoft Store version never does this: the Store updates it.
 
 ### Links
 

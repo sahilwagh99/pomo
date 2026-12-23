@@ -833,6 +833,8 @@ class SettingsDialog(QDialog):
         form.addRow("Startup", self.autostart)
         form.addRow("", _hint(f"Starts {APP_NAME} when you sign in to Windows."))
         self.auto_update = QCheckBox("Get new versions ready and offer a one-click update")
+        self.quiet_updates = QCheckBox("Let bug fixes install themselves while I'm away")
+        self.auto_update.toggled.connect(self.quiet_updates.setEnabled)
         self.update_status = QLabel()
         self.update_status.setWordWrap(True)
         self.update_status.setProperty("role", "secondary")
@@ -852,11 +854,13 @@ class SettingsDialog(QDialog):
             form.addRow("Updates", self.update_status)
         else:
             form.addRow("Updates", self.auto_update)
+            form.addRow("", self.quiet_updates)
             form.addRow("", self.update_status)
             form.addRow("", update_row)
             form.addRow("", _hint("Pomo asks GitHub for a new version every hour and tells you when\n"
                                   "one is ready. Updating takes one click and keeps your history\n"
-                                  "and settings."))
+                                  "and settings. A bug fix (1.16.4 after 1.16.3) can skip the\n"
+                                  "question: it goes in when no timer runs and you're away."))
         self.ctrl.update_status_changed.connect(self._refresh_update_status)
         self._refresh_update_status()
         form.addRow("Taskbar", self.taskbar)
@@ -926,6 +930,8 @@ class SettingsDialog(QDialog):
             button.set_value(getattr(s, f"{mode}_color"))
         self.autostart.setChecked(s.start_with_windows)
         self.auto_update.setChecked(s.auto_update)
+        self.quiet_updates.setChecked(s.quiet_updates)
+        self.quiet_updates.setEnabled(s.auto_update)
         self.music_follows.setChecked(s.music_follows)
         self.music_follows.setEnabled(s.music_controls and media.available())
         self.rate_sessions.setChecked(s.rate_sessions)
@@ -1033,6 +1039,7 @@ class SettingsDialog(QDialog):
             setattr(s, f"{mode}_color", button.value)
         s.start_with_windows = self.autostart.isChecked()
         s.auto_update = self.auto_update.isChecked()
+        s.quiet_updates = self.quiet_updates.isChecked()
         s.music_follows = self.music_follows.isChecked()
         s.rate_sessions = self.rate_sessions.isChecked()
         s.suggest_length = self.suggest_length.isChecked()

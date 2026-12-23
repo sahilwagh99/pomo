@@ -195,6 +195,7 @@ class PomoApp(QObject):
         # updates from GitHub
         self.update_mode = updater.install_mode()
         self._update_worker = None
+        self._quiet_news: tuple[str, str] | None = None  # (page, notes) of an update that went in while you were away
         self._update_error = ""
         self._updating = False
         self._update_manual = False      # the check under way was "Check now"
@@ -2124,14 +2125,17 @@ class PomoApp(QObject):
                 self._clear_update()
         else:
             if release.version != s.update_version:  # a new one: start afresh
-                s.update_file, s.update_tries, s.update_offered = "", 0, ""
+                s.update_file, s.update_tries, s.update_offered, s.update_ready_at = "", 0, "", ""
             s.update_version, s.update_page, s.update_notes = release.version, release.page, release.notes
             if self.update_mode != "installer":
                 QTimer.singleShot(0, self._tell_about_update)
         self.save_settings()
 
     def _on_update_ready(self, release, path: str) -> None:
-        self.settings.update_file = path
+        s = self.settings
+        s.update_file = path
+        if not s.update_ready_at:
+            s.update_ready_at = datetime.now().replace(microsecond=0).isoformat()
         self.save_settings()
         self.update_status_changed.emit()
         manual = self._update_manual
@@ -2163,6 +2167,10 @@ class PomoApp(QObject):
             if (s.update_file and s.update_tries >= updater.MAX_TRIES) or self.update_mode == "manual":
                 self._tell_about_update()  # it can't be one click here: offer the download instead
             return
+        if not manual and self.quiet_update_due():
+            if self._quiet_moment():
+                self.install_update(quiet=True)
+            return  # no card: it goes in the next time you step away
         if not manual:
             if s.update_offered == date.today().isoformat() or time.monotonic() < self._update_snooze:
                 return
@@ -2178,6 +2186,37 @@ class PomoApp(QObject):
                 self._update_toasted = s.update_version
             return
         self._offer_update_card()
+
+    def quiet_update_due(self) -> bool:
+        """A bug fix (1.16.4 after 1.16.3) installs itself while you're away, instead of asking. If no
+        quiet moment comes for QUIET_FOR_S, it asks like any update."""
+        s = self.settings
+        if not (s.quiet_updates and self.update_ready() and updater.is_bugfix(s.update_version, APP_VERSION)):
+            return False
+        try:
+            ready = datetime.fromisoformat(s.update_ready_at)
+        except ValueError:
+            return False
+        return (datetime.now() - ready).total_seconds() < updater.QUIET_FOR_S
+
+    QUIET_WINDOWS = ("dashboard", "settings_dialog", "chat", "game", "breathe", "agent_card", "park_card",
+                     "thoughts_window", "path_window", "study_log", "notes_window", "diagram_window",
+                     "mindmap_window", "panel", "lock_card", "teach_window", "recall_window", "urge_card",
+                     "curious_card", "path_map_window", "habit_window", "music_card")
+
+    def _quiet_moment(self) -> bool:
+        """You're away, no timer is running or paused (Pomo doesn't bring one back after a restart), no
+        agent waits on you, and nothing you were in the middle of is open."""
+        if self._updating or self.engine.state in (State.RUNNING, State.PAUSED):
+            return False
+        if self.toast.showing or self._approval_on_screen() or self._approval_queue:
+            return False
+        if QApplication.activeWindow() is not None or QApplication.activeModalWidget() is not None:
+            return False
+        if any(getattr(w, "isVisible", lambda: False)() for w in
+               (getattr(self, name, None) for name in self.QUIET_WINDOWS) if w is not None):
+            return False
+        return idle_seconds() > updater.AWAY_S
 
     def _offer_update_card(self) -> None:
         s = self.settings
@@ -2199,7 +2238,7 @@ class PomoApp(QObject):
         self.settings.update_offered = date.today().isoformat()  # ask again tomorrow
         self.save_settings()
 
-    def install_update(self) -> None:
+    def install_update(self, quiet: bool = False) -> None:
         """Run the downloaded installer silently and quit: it updates Pomo and starts it again."""
         s = self.settings
         if not self.update_ready() or self._updating:
@@ -2207,6 +2246,7 @@ class PomoApp(QObject):
             return
         s.update_tries += 1
         s.last_version = APP_VERSION  # so the new version knows it was just updated
+        s.quiet_updated = quiet is True  # (a button's clicked signal passes False)
         self._save_now()
         folder = updater.app_dir()
         log = self.data_dir / "updates" / "install.log"
@@ -2254,7 +2294,7 @@ class PomoApp(QObject):
                 Path(s.update_file).unlink()
             except OSError:
                 pass
-        s.update_version = s.update_file = s.update_notes = s.update_offered = ""
+        s.update_version = s.update_file = s.update_notes = s.update_offered = s.update_ready_at = ""
         s.update_tries = 0
 
     def _after_update(self) -> None:
@@ -2265,7 +2305,11 @@ class PomoApp(QObject):
         if s.update_version and not updater.is_newer(s.update_version, APP_VERSION):
             self._clear_update()  # we're on it now (or past it)
         s.last_version = APP_VERSION
+        quiet, s.quiet_updated = s.quiet_updated, False
         self.save_settings()
+        if updated and quiet:
+            self._quiet_news = (page, notes)  # you're away: housekeeping says so when you're back
+            return
         if not updated or not s.popup_card or not self.view.isVisible() or self._approval_on_screen():
             return
         self.view.celebrate()
@@ -2273,6 +2317,24 @@ class PomoApp(QObject):
             f"Pomo is now {APP_VERSION}",
             (f"{notes}\n" if notes else "") + "Thanks for keeping Pomo up to date!",
             mode_color(self.theme, s, "focus"),
+            [("What's new", lambda: self._open_page(page), True), ("OK", lambda: None, False)],
+            self.view.anchor_rect_global(), timeout_ms=30000)
+
+    def _maybe_quiet_news(self) -> None:
+        """You're back after Pomo updated itself: say so, once."""
+        if self._quiet_news is None or idle_seconds() > updater.AWAY_S:
+            return
+        if self.toast.showing or self._approval_on_screen():
+            return  # in a moment
+        (page, notes), self._quiet_news = self._quiet_news, None
+        title = f"Pomo updated itself to {APP_VERSION}"
+        body = "While you were away, Pomo installed a few fixes. Nothing else changed."
+        s = self.settings
+        if not s.popup_card or not self.view.isVisible():
+            self.notifier.toast(title, body, on_click=lambda: self._open_page(page))
+            return
+        self.toast.show_message(
+            title, (f"{notes}\n" if notes else "") + body, mode_color(self.theme, s, "focus"),
             [("What's new", lambda: self._open_page(page), True), ("OK", lambda: None, False)],
             self.view.anchor_rect_global(), timeout_ms=30000)
 
@@ -2291,6 +2353,9 @@ class PomoApp(QObject):
         if self._update_worker is not None:
             return "Checking GitHub for a new version…"
         newer = s.update_version and updater.is_newer(s.update_version, APP_VERSION)
+        if newer and self.quiet_update_due():
+            return (f"Pomo {s.update_version}, a bug fix, is ready. It installs itself the next time you step "
+                    "away, or click Update now.")
         if newer and self.update_ready():
             return f"Pomo {s.update_version} is ready. Click Update now, or wait for Pomo to offer it."
         if newer and self.update_mode == "installer" and s.update_tries < updater.MAX_TRIES and not self._update_error:
@@ -2345,6 +2410,7 @@ class PomoApp(QObject):
             self.save_settings()
         self._check_quests()  # e.g. a quest your history already met when Pomo started
         self._flush_quest_news()
+        self._maybe_quiet_news()
         self._maybe_offer_update()
 
     def _maybe_offer_review(self) -> None:
