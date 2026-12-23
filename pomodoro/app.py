@@ -92,6 +92,8 @@ class PomoApp(QObject):
         self.habit_ticks: dict = {}
         self.habit_window = None
         self._recount_habits()
+        # before the timers are made: they ask which agents are connected, to lay out the mochis
+        self._agent_connections: tuple[float, dict[str, bool]] | None = None
         self.orb = OrbWidget(self)
         self.island = IslandWidget(self)
         self.toast = ToastCard(self)
@@ -104,7 +106,6 @@ class PomoApp(QObject):
         self.track: media.Track | None = None  # what's playing on this PC, if anything
         self.track_art: QImage | None = None
         self.agents = AgentHub(self, self)
-        self._agent_connections: tuple[float, dict[str, bool]] | None = None
         self._approval_queue: list[Approval] = []
         self.breathe = None
         self.agent_card = None
