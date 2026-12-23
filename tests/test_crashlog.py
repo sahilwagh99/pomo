@@ -72,7 +72,8 @@ class CrashLogTests(unittest.TestCase):
         self.assertIn("=== Pomo 9.9.9 started", text)
         self.assertIn("Segmentation fault", text)
         self.assertIn("crash_here", text)       # where it died
-        self.assertIn("pomo-waiting", text)     # and the other threads
+        self.assertIn("\nThread 0x", text)      # and the other threads (only newer Pythons add their names)
+        self.assertIn(" in wait", text)
 
 
 if __name__ == "__main__":
