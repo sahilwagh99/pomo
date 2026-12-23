@@ -1,7 +1,7 @@
 """Pomo's panel: the big expanded view, with a row of tabs and cards of things you reach for often.
 
-On the island it drops down from the top of the screen, like a notch opening up; beside the orb it opens
-next to it. Each tab is a page of cards (see panel_pages.py and friends). The panel opens without taking
+On the island it grows out of the screen edge the island sits on, like a notch opening up (down from the
+top, up from the bottom, in from a side); beside the orb it opens next to it. Each tab is a page of cards (see panel_pages.py and friends). The panel opens without taking
 the keyboard from whatever you're doing, and closes when the mouse leaves it, unless you pin it, you're
 typing in it, or a menu is open.
 """
@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import edges
 from .icons import draw_glyph
 from .theme import FONT_FAMILY, mode_color
 
@@ -50,11 +51,12 @@ PANEL_H = 336
 HEADER_H = 58
 CLOSE_AFTER_S = 0.45  # how long the mouse may be away before the panel closes
 RADIUS = 26
-FLARE = 12            # the concave shoulders where the dropped-down panel meets the top of the screen
+FLARE = 12            # the concave shoulders where the panel meets the screen edge
 TAB_W = 60
 GROW_MS = 380     # the panel growing out of the timer
 SHRINK_MS = 190   # ...and tucking back into it
 CLOCK_SAMPLE = "Wed, 30 Sep   12:00:00 AM"  # the widest the header's clock gets
+HANDOFF_DISTANCE = 10  # a drag over the island's pill moves the island: a bit further than usual, as a tab may be there
 
 
 @dataclass(frozen=True)
@@ -256,6 +258,8 @@ class Panel(QWidget):
         self.setWindowTitle("Pomo panel")
         self.setAcceptDrops(True)         # files dragged onto the panel go on the Shelf
         self.attached = "island"          # or "orb": where it opens, and so its shape
+        self.edge = "top"                 # on the island: the screen edge it grows out of
+        self._handle_press: tuple | None = None  # a press on the pill's spot: (where, on what, when)
         self.anchor = QRect()             # the timer, in screen coordinates: the mouse may rest there too
         self.pinned = False
         self._outside_since: float | None = None
@@ -359,15 +363,21 @@ class Panel(QWidget):
                 page.retheme()
         self.update()
 
-    def _geometry_for(self, anchor: QRect, attached: str) -> QRect:
+    def _geometry_for(self, anchor: QRect, attached: str, edge: str = "top") -> QRect:
         screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
         area = screen.availableGeometry()
         full = screen.geometry()
         w = min(PANEL_W, area.width() - 32) + 2 * SHADOW
+        if attached == "island" and edges.is_side(edge):
+            # in from a side: flat against that edge, level with the island, its shadow on the other three
+            w, h = w - SHADOW, PANEL_H + 2 * SHADOW
+            x = area.left() if edge == "left" else area.right() + 1 - w
+            y = anchor.center().y() - h // 2
+            return QRect(x, max(area.top(), min(y, area.bottom() - h + 1)), w, h)
         if attached == "island":
             h = PANEL_H + SHADOW
-            x = anchor.center().x() - w // 2
-            return QRect(max(area.left(), min(x, area.right() - w + 1)), full.top(), w, h)
+            x = max(area.left(), min(anchor.center().x() - w // 2, area.right() - w + 1))
+            return QRect(x, area.bottom() + 1 - h if edge == "bottom" else full.top(), w, h)
         h = PANEL_H + 2 * SHADOW
         gap = 10
         if anchor.left() - area.left() >= w + gap or anchor.left() - area.left() > area.right() - anchor.right():
@@ -379,8 +389,10 @@ class Panel(QWidget):
 
     def _card_rect(self) -> QRectF:
         r = QRectF(self.rect())
-        if self.attached == "island":
-            return r.adjusted(SHADOW, 0, -SHADOW, -SHADOW)
+        if self.attached == "island":  # flush against the island's edge, with room for the shadow elsewhere
+            return {"top": r.adjusted(SHADOW, 0, -SHADOW, -SHADOW), "bottom": r.adjusted(SHADOW, SHADOW, -SHADOW, 0),
+                    "left": r.adjusted(0, SHADOW, -SHADOW, -SHADOW),
+                    "right": r.adjusted(SHADOW, SHADOW, 0, -SHADOW)}[edges.clean_edge(self.edge)]
         return r.adjusted(SHADOW, SHADOW, -SHADOW, -SHADOW)
 
     def _shape(self) -> QPainterPath:
@@ -389,19 +401,10 @@ class Panel(QWidget):
         if self.attached != "island":
             path.addRoundedRect(card, radius, radius)
             return path
+        # flat against the edge, with ears where it meets it (inside the card, so they're never cut off)
         f = FLARE * min(1.0, max(0.0, self._morph)) + 8 * (1 - min(1.0, max(0.0, self._morph)))
-        r = min(radius, (card.height() - f) / 2, card.width() / 2)
-        x0, x1, top, bottom = card.left() + f, card.right() - f, card.top(), card.bottom()
-        path.moveTo(x0 - f, top)
-        path.quadTo(x0, top, x0, top + f)
-        path.lineTo(x0, bottom - r)
-        path.arcTo(QRectF(x0, bottom - 2 * r, 2 * r, 2 * r), 180, 90)
-        path.lineTo(x1 - r, bottom)
-        path.arcTo(QRectF(x1 - 2 * r, bottom - 2 * r, 2 * r, 2 * r), 270, 90)
-        path.lineTo(x1, top + f)
-        path.quadTo(x1, top, x1 + f, top)
-        path.closeSubpath()
-        return path
+        body = card.adjusted(0, f, 0, -f) if edges.is_side(self.edge) else card.adjusted(f, 0, -f, 0)
+        return edges.shape_path(body, radius, f, edges.look(self.edge))
 
     def _grown_rect(self) -> tuple[QRectF, float]:
         """The panel's outline part way between the timer it grows from (morph 0) and fully open (1).
@@ -411,8 +414,16 @@ class Panel(QWidget):
         full = self._card_rect()
         start = QRectF(self.mapFromGlobal(self.anchor.topLeft()), self.anchor.size()) if self.anchor.isValid() \
             else QRectF(full.center().x() - 100, full.top(), 200, 38)
-        if self.attached == "island":
-            start.moveTop(full.top())  # the pill hangs from the top edge, like the panel
+        if self.attached == "island":  # the pill sits on the same edge as the panel
+            edge = edges.clean_edge(self.edge)
+            if edge == "top":
+                start.moveTop(full.top())
+            elif edge == "bottom":
+                start.moveBottom(full.bottom())
+            elif edge == "left":
+                start.moveLeft(full.left())
+            else:
+                start.moveRight(full.right())
         m = max(0.0, min(1.06, self._morph))
 
         def mix(a: float, b: float) -> float:
@@ -470,9 +481,16 @@ class Panel(QWidget):
 
     def _apply_margins(self) -> None:
         card = self._card_rect()
-        inset = FLARE if self.attached == "island" else 0
-        self.root.setContentsMargins(int(card.left()) + inset + 16, int(card.top()) + 8,
-                                     self.width() - int(card.right()) + inset + 16, self.height() - int(card.bottom()) + 14)
+        left, top = int(card.left()) + 16, int(card.top()) + 8
+        right, bottom = self.width() - int(card.right()) + 16, self.height() - int(card.bottom()) + 14
+        if self.attached == "island":  # clear of the ears, which take a little of the sides beside the edge
+            if edges.is_side(self.edge):
+                top, bottom = top + FLARE, bottom + FLARE
+            else:
+                left, right = left + FLARE, right + FLARE
+            if self.edge == "bottom":  # the flat side gets the small margin
+                top, bottom = top + 6, bottom - 6
+        self.root.setContentsMargins(left, top, right, bottom)
 
     def _fit_tabs(self) -> None:
         """Show as many tabs as fit; the rest go under More."""
@@ -532,9 +550,9 @@ class Panel(QWidget):
         return self._pages.get(key)
 
     # ------------------------------------------------------------- opening and closing
-    def open_at(self, anchor: QRect, attached: str, tab: str | None = None) -> None:
-        self.attached, self.anchor = attached, QRect(anchor)
-        self.setGeometry(self._geometry_for(anchor, attached))
+    def open_at(self, anchor: QRect, attached: str, tab: str | None = None, edge: str = "top") -> None:
+        self.attached, self.anchor, self.edge = attached, QRect(anchor), edges.clean_edge(edge)
+        self.setGeometry(self._geometry_for(anchor, attached, self.edge))
         self._apply_margins()
         self._tick()  # the clock's text first: the tabs get the room that's left
         self._fit_tabs()
@@ -600,6 +618,35 @@ class Panel(QWidget):
         return (self.isActiveWindow() and focus is not None and self.isAncestorOf(focus)
                 and isinstance(focus, QLineEdit | QPlainTextEdit | QTextEdit))
 
+    # ------------------------------------------------------------- moving the island from here
+    def _watch_drag(self, obj, event) -> bool:
+        """The panel sits over the island's pill. A press there that turns into a drag (wherever it landed: a
+        tab, the clock, nothing) moves the island instead: the panel steps aside. True if it took the event."""
+        kind = event.type()
+        if kind == QEvent.MouseButtonPress:
+            if self._handle_press is not None and self._handle_press[2] == event.timestamp():
+                return False  # the same press, passed up to a parent
+            on_pill = event.button() == Qt.LeftButton and self.anchor.contains(event.globalPosition().toPoint())
+            self._handle_press = (event.globalPosition(), obj, event.timestamp()) if on_pill else None
+            return False
+        if kind == QEvent.MouseButtonRelease:
+            self._handle_press = None
+            return False
+        press = self._handle_press
+        if press is None or not event.buttons() & Qt.LeftButton \
+                or (event.globalPosition() - press[0]).manhattanLength() < max(QApplication.startDragDistance(),
+                                                                                HANDOFF_DISTANCE):
+            return False
+        self._handle_press = None
+        island = getattr(self.ctrl, "island", None)
+        if island is None or not hasattr(island, "drag_from_panel"):
+            return False
+        if isinstance(press[1], QAbstractButton):
+            press[1].setDown(False)  # it won't hear the button come up: the island will
+        self.close_panel(animate=False)
+        island.drag_from_panel(press[0], event.globalPosition())
+        return True
+
     # ------------------------------------------------------------- files dragged in
     def dragEnterEvent(self, event) -> None:
         if event.mimeData() is not None and event.mimeData().hasUrls():
@@ -643,14 +690,18 @@ class Panel(QWidget):
     # ------------------------------------------------------------- dialogs
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        QApplication.instance().installEventFilter(self)  # watch for dialogs while open
+        QApplication.instance().installEventFilter(self)  # watch for dialogs (and drags on the pill) while open
 
     def hideEvent(self, event) -> None:
         super().hideEvent(event)
         QApplication.instance().removeEventFilter(self)
 
     def eventFilter(self, obj, event) -> bool:
-        """Any Pomo dialog appearing while the panel is open: the panel steps aside, or it'd cover it."""
+        """Any Pomo dialog appearing while the panel is open: the panel steps aside, or it'd cover it. And a
+        drag that starts on the island's pill, under the panel, moves the island."""
+        if event.type() in (QEvent.MouseButtonPress, QEvent.MouseMove, QEvent.MouseButtonRelease) \
+                and self.attached == "island" and isinstance(obj, QWidget) and (obj is self or self.isAncestorOf(obj)):
+            return self._watch_drag(obj, event)
         if event.type() == QEvent.Show and isinstance(obj, QDialog) and obj.isWindow() and self.isVisible():
             parent = obj.parentWidget()
             while parent is not None and parent is not self:

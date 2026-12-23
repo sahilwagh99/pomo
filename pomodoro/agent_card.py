@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .edges import beside_island
 from .theme import FONT_FAMILY, mode_color
 
 SHADOW = 14
@@ -283,8 +284,11 @@ class AgentCard(QWidget):
         screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
         geo = screen.availableGeometry()
         w, h = self.width(), self.height()
+        beside = beside_island(anchor, w, h, geo, GAP, SHADOW)
         if anchor.top() - geo.top() < 60:  # under the island
             x, y = anchor.center().x() - w // 2, anchor.bottom() + GAP - SHADOW
+        elif beside is not None:  # the island on the bottom or a side
+            x, y = beside.x(), beside.y()
         else:  # beside the orb
             x = anchor.left() - GAP - (w - SHADOW)
             if x + SHADOW < geo.left():

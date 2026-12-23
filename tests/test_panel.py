@@ -235,6 +235,17 @@ class QuickNoteTests(unittest.TestCase):
             self.assertTrue(lines[0].endswith("buy milk") and lines[1].endswith("call Sam"))
             self.assertRegex(lines[0], r"^- \d\d:\d\d buy milk$")
 
+    def test_your_notes_are_one_labelled_click_away(self):
+        from pomodoro.panel_pages import QuickNoteCard
+
+        opened = []
+        card = QuickNoteCard(SimpleNamespace(open_notes=lambda: opened.append(True), theme=None,
+                                             settings=SimpleNamespace()))
+        self.addCleanup(card.deleteLater)
+        self.assertEqual(card.open.text(), "Open notes")
+        QTest.mouseClick(card.open, Qt.LeftButton)
+        self.assertEqual(opened, [True])
+
 
 if __name__ == "__main__":
     unittest.main()

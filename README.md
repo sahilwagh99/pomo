@@ -37,7 +37,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 ## What's inside
 
 - **Pomo, your focus buddy.** A soft matcha mochi who lives on your timer, watches your cursor, breathes, stretches and reacts to everything (see [Meet Pomo](#meet-pomo)).
-- **Two timer styles, one click apart.** A slim island at the top of the screen (the default), or a round orb you can drag anywhere. The style button on the timer switches between them.
+- **Two timer styles, one click apart.** A slim island on the edge of the screen (the top, until you drag it to another edge), or a round orb you can drag anywhere. The style button on the timer switches between them.
 - **Buttons right on the timer.** Ask Pomo, the dashboard, notes, sticky notes, the timer style and settings are on the timer itself.
 - **Everything else, one click away.** Right-click the timer and the panel opens on its Pomo tab: talk to Pomo, study, games, breathing, Pomo's room, quests, themes, outfits, the timer style, your daily goal and the app itself, all as buttons. No long menu to dig through.
 - **The panel.** Rest on the island (or click the orb) and a wide panel drops down, with tabs for the timer, notes, music, your coding agents, habits, a calendar with the weather, system controls, gaming, clipboard history, a shelf for files, an app launcher and your recent documents.
@@ -81,11 +81,12 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 
 ## Two timer styles
 
-**The island** (the default) hangs from the top edge of your screen:
+**The island** (the default) hangs from the top edge of your screen, until you drag it somewhere else:
 
 - **While a session runs**, it's a small pill with a mini Pomo and the countdown.
-- **Hover it** and it opens up with the controls, the buttons, a progress bar and what your agents are doing.
-- **When nothing is running**, it stays put. Turn on *Tuck the island away when idle* in *Settings > Appearance* to shrink it to a thin sliver instead; hover the top edge of the screen to bring it back.
+- **Hover it** and [the panel](#the-panel) grows out of it, with the timer, your controls and a **Notes** card: **Open notes** opens your notes, and the box above it takes a quick note for today's daily note. With the panel off (*Settings > General*), the island itself opens up instead, with the controls, the buttons, a progress bar, what your agents are doing and a **Notes** row: the Notes button opens your notes, and the box beside it takes a quick note (type, press Enter, and it goes into today's daily note; Esc lets it go).
+- **Drag it** along the edge to wherever suits you, or round a corner to the bottom, left or right edge; it never floats in the middle of the screen. On the left and right it stands up as a column, with Pomo on top and the minutes stacked over the seconds, and it opens away from the edge. It glides from one edge to the next, and stays where you leave it (on that screen, if you have more than one).
+- **When nothing is running**, it stays put. Turn on *Tuck the island away when idle* in *Settings > Appearance* to shrink it to a thin sliver instead; hover the sliver on its edge to bring it back.
 
 <div align="center"><img src="docs/island.png" alt="The island: compact while a session runs, and open on hover with the buttons and an agent status line" width="503"></div>
 
@@ -346,7 +347,7 @@ The ladder is inspired by competitive games' ranked medals; the names and the ar
 
 ## Notes
 
-A place to write down what you learn, linked like a little wiki. Open it with the notebook button along the top of the timer, or from the panel's Notes tab.
+A place to write down what you learn, linked like a little wiki. Open it with the **Notes** button on the open island (the notebook button on the orb), or from the panel's Notes tab. The box beside the island's Notes button adds a line to today's daily note without opening anything.
 
 - **Plain Markdown files.** Each note is a `.md` file in your notes folder, *Documents\Pomo Notes* unless you pick another with **Change…** (an Obsidian vault works). Obsidian, VS Code or Notepad open the same files, and Pomo picks up changes made there.
 - **Formats as you type.** Headings grow, **bold**, *italic*, ~~strikethrough~~, ==highlights==, `code`, lists and checkboxes show as you write them, with their marks faded. Lists carry on when you press Enter; Ctrl+Enter ticks a checkbox; Ctrl+B, Ctrl+I and Ctrl+Shift+X format the selection.
@@ -404,7 +405,7 @@ Your main idea sits in the middle, and its branches spread out to the left and r
 
 ## The panel
 
-Rest the mouse on the island for a moment, or click it, and a wide panel drops down from the top of the screen like a notch opening up. With the orb, click its face (away from Pomo and the buttons) and the panel opens beside it. It closes when the mouse leaves it, unless you pin it, you're typing in it, or a menu is open; Esc closes it too. Turn it off in *Settings > General* to have the island open up the classic way.
+Rest the mouse on the island for a moment, or click it, and a wide panel grows out of its edge of the screen like a notch opening up (down from the top, up from the bottom, or in from a side). With the orb, click its face (away from Pomo and the buttons) and the panel opens beside it. It closes when the mouse leaves it, unless you pin it, you're typing in it, or a menu is open; Esc closes it too. Turn it off in *Settings > General* to have the island open up the classic way.
 
 <div align="center"><img src="docs/panel.png" alt="The panel dropped down from the island, on Home: the timer with Pomo, the clock with the weather, quick controls for volume, brightness and speakers, and a quick note" width="100%"></div>
 
@@ -416,10 +417,10 @@ Along the top: the tabs, the date and time, and quick buttons for Ultra focus, a
 
 | Tab | What's on it |
 |---|---|
-| Home | The timer with Pomo, the clock and today's weather, quick controls (volume, brightness, speakers, lock, Ultra focus, mic, screenshot, a sticky note, focus sounds) and a quick note |
+| Home | The timer with Pomo, the clock and today's weather, quick controls (volume, brightness, speakers, lock, Ultra focus, mic, screenshot, a sticky note, focus sounds) and a Notes card: a quick note, and **Open notes** for your notes |
 | Pomo | Everything that used to be in the right-click menu, as buttons: Ask Pomo, Talk, Park a thought and your parked thoughts; Study (today's step, my path, skill tree, big picture, study log, Teach Pomo, review cards, ride the urge, the step's note); Games, Breathe, Pomo's room and today's quests; every theme as a swatch, Pomo's outfit, island or orb, and the daily goal; updates, run on startup, hide the timer and quit |
 | Timer | The timer, focus, short break or long break (switching keeps a running timer running), +1, +5, +10 and -1 minute, *just 10 minutes*, your plan (skip to the next task, clear it, your task's note) and today's pomodoros |
-| Notes | A quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes, your sticky notes, and Draw: the [diagram and mind map builders](#diagrams-and-mind-maps) |
+| Notes | **Open notes**, a quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes, your sticky notes, and Draw: the [diagram and mind map builders](#diagrams-and-mind-maps) |
 | Music | What's playing, with its cover and controls, and the focus sounds |
 | Agents | Your coding agents, working, waiting or done, and the changes waiting for your review |
 | Habits | Your rank, today's step and today's habits to tick |
@@ -653,9 +654,10 @@ Replies are read by a Windows voice on your PC (pick one in *Settings > AI*), ma
 | Reset / skip | The buttons next to play, or **R** / **S** |
 | Edit the time | Double-click the time and type a value. When the timer is idle, whole minutes become the new default for that mode. While it is running, this changes the time left. |
 | Nudge the time | Scroll over the timer: 1 min per notch (Shift or Ctrl: 5 min), or **Up** / **Down** |
-| Dashboard, Ask Pomo, notes, timer style, settings | The small buttons along the top of the timer (hover to see them) |
+| Dashboard, Ask Pomo, timer style, settings | The small buttons along the top of the timer (hover to see them) |
+| Notes | **Open notes** on the panel's Notes card (Home and Notes tabs), with a quick note box for today's note; with the panel off, the **Notes** button on the open island and the box beside it (Enter adds the line); the notebook button on the orb |
 | Sticky notes | The sticky-note button beside Pomo on the island, or on the orb's rim |
-| Move it | Drag the orb anywhere. The island stays at the top center. |
+| Move it | Drag the orb anywhere. Drag the island along any edge of the screen, or round a corner to another edge |
 | Play | Poke, pet or double-click Pomo; click the dango to feed a treat or the petal for the games |
 | Music | The now-playing row on the island, or the music badge on the orb: previous, play/pause, next |
 | Focus sounds | The headphones button beside Pomo on the island, or on the orb's rim |
@@ -767,7 +769,8 @@ The download button at the top of this README always points to the latest releas
 ```
 main.py                     entry point, single-instance guard, hook mode, FocusOrb data migration
 pomodoro/engine.py          timer state machine (monotonic clock, cycles, logging)
-pomodoro/island.py          the top-of-screen island (the default timer style)
+pomodoro/island.py          the island on the screen's edge (the default timer style): the pill, the column, dragging it
+pomodoro/edges.py           where the island sits: edges, spots along them, its outline (plain geometry)
 pomodoro/orb.py             the floating round timer
 pomodoro/pomo.py            Pomo: drawing, moods, outfits and animation (all in code, no image files)
 pomodoro/agent_mochi.py     a little mochi for every coding agent: its flavor, mood and drawing

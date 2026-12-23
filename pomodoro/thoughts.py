@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .edges import beside_island
 from .stats import plural
 from .winutil import bring_to_front, set_dark_title_bar
 
@@ -68,8 +69,11 @@ class ParkCard(QWidget):
         self.adjustSize()
         screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
         geo = screen.availableGeometry()
+        beside = beside_island(anchor, self.width(), self.height(), geo, GAP, SHADOW)
         if anchor.top() - geo.top() < 60:  # under the island
             x, y = anchor.center().x() - self.width() // 2, anchor.bottom() + GAP - SHADOW
+        elif beside is not None:  # the island on the bottom or a side
+            x, y = beside.x(), beside.y()
         else:  # above the orb
             x, y = anchor.center().x() - self.width() // 2, anchor.top() - GAP - self.height() + SHADOW
         self.move(max(geo.left() - SHADOW, min(x, geo.right() + 1 - self.width() + SHADOW)),

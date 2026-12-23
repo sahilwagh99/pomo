@@ -121,6 +121,9 @@ class Settings:
     treats_fed: int = 0
     game_best: int = 0       # Petal Catch high score
     island_autohide: bool = False  # tuck into a sliver when idle (off: the pill stays visible)
+    island_edge: str = "top"       # the screen edge the island sits on: top, bottom, left or right
+    island_along: float = 0.5      # how far along that edge (0 = left or top end, 1 = the other end)
+    island_screen: str = ""        # the screen it's on, by name ("" or one that's gone: the main screen)
     welcomed: bool = False          # the first-run welcome card has been shown
     orb_size: int = 190
     opacity: int = 100
@@ -363,6 +366,9 @@ class Settings:
             self.pomo_outfit = "blossom"
         if self.display_mode not in ("orb", "island"):
             self.display_mode = "island"
+        if self.island_edge not in ("top", "bottom", "left", "right"):
+            self.island_edge = "top"
+        self.island_along = max(0.0, min(1.0, float(self.island_along)))
         self.approval_wait_s = _clip(self.approval_wait_s, 15, 300)
         self.agent_notify_after_s = _clip(self.agent_notify_after_s, 0, 3600)
         self.agent_break_after_s = _clip(self.agent_break_after_s, 30, 1800)
@@ -459,6 +465,8 @@ def _compatible(default, value) -> bool:
         return isinstance(value, bool)
     if isinstance(default, int):
         return isinstance(value, int) and not isinstance(value, bool)
+    if isinstance(default, float):
+        return isinstance(value, int | float) and not isinstance(value, bool)
     if isinstance(default, str):
         return isinstance(value, str)
     if isinstance(default, list):

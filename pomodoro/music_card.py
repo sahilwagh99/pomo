@@ -7,6 +7,7 @@ from PySide6.QtCore import QLineF, QPointF, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QImage, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QToolTip, QWidget
 
+from .edges import beside_island
 from .engine import Mode, State
 from .icons import draw_glyph
 from .insights import songs_left
@@ -95,8 +96,11 @@ class MusicCard(QWidget):
         screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
         geo = screen.availableGeometry()
         w, h = self.width(), self.height()
+        beside = beside_island(anchor, w, h, geo, GAP, SHADOW)
         if anchor.top() - geo.top() < 60:  # under the island
             x, y = anchor.center().x() - w // 2, anchor.bottom() + GAP - SHADOW
+        elif beside is not None:  # the island on the bottom or a side
+            x, y = beside.x(), beside.y()
         else:  # beside the orb, level with its top; on its right if the left has no room
             x = anchor.left() - GAP - (w - SHADOW)
             if x + SHADOW < geo.left():

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import learnloop
+from .edges import beside_island
 from .pomo import BODY_RY, Pomo
 from .stats import plural
 from .winutil import bring_to_front, set_dark_title_bar
@@ -71,11 +72,14 @@ def _card_paint(widget: QWidget, theme) -> None:
 
 
 def _place_by(widget: QWidget, anchor: QRect) -> None:
-    """Below the island, or above the orb."""
+    """Below the island (above it or beside it on the other edges), or above the orb."""
     screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
     geo = screen.availableGeometry()
+    beside = beside_island(anchor, widget.width(), widget.height(), geo, 10, SHADOW)
     if anchor.top() - geo.top() < 60:
         x, y = anchor.center().x() - widget.width() // 2, anchor.bottom() + 10 - SHADOW
+    elif beside is not None:
+        x, y = beside.x(), beside.y()
     else:
         x, y = anchor.center().x() - widget.width() // 2, anchor.top() - 10 - widget.height() + SHADOW
     widget.move(max(geo.left() - SHADOW, min(x, geo.right() + 1 - widget.width() + SHADOW)),
