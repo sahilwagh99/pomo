@@ -23,7 +23,7 @@ def main() -> int:
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QApplication
 
-    from pomodoro import APP_NAME, ui_gc, winutil
+    from pomodoro import APP_NAME, APP_VERSION, crashlog, ui_gc, winutil
     from pomodoro.app import PomoApp
     from pomodoro.config import default_data_dir, migrate_legacy_data
     from pomodoro.theme import FONT_FAMILY
@@ -58,6 +58,7 @@ def main() -> int:
         probe.waitForBytesWritten(300)
         probe.disconnectFromServer()
         return 0
+    crashlog.install(data_dir, APP_VERSION)  # only the Pomo that runs: a second launch just pinged it
     QLocalServer.removeServer(server_name)
     server = QLocalServer()
     server.listen(server_name)
