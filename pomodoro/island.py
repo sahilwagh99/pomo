@@ -14,6 +14,7 @@ repaint the outline inside it, and Windows passes clicks through its fully trans
 from __future__ import annotations
 
 import math
+import sys
 import time
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -61,6 +62,19 @@ GLIDE_MS = 340                   # moving to another edge: the outline, Pomo and
 SAID_S = 2.6                     # how long "Added to today's note" shows
 QUICK_NOTE_HINT = "Jot a thought…"
 DRAGGABLE = ("pill", "pomo")     # a press here can become a drag (a button or a mochi stays a click)
+FOLLOW_MS = 15                   # a drag the panel handed over: how often the island looks where the mouse is
+
+
+def primary_down() -> bool:
+    """Is the main mouse button held down? On Windows this asks Windows itself: when the panel hands a drag
+    over, the island never heard the press, and Qt's own idea of the buttons can be out of date."""
+    if sys.platform == "win32" and QGuiApplication.platformName() == "windows":
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        vk = 0x02 if user32.GetSystemMetrics(23) else 0x01  # SM_SWAPBUTTON: the main button is the right one
+        return bool(user32.GetAsyncKeyState(vk) & 0x8000)
+    return bool(QGuiApplication.mouseButtons() & Qt.LeftButton)
 
 # The window is the same size on every edge, big enough for the open card there (with its spring and shadow).
 CARD_MAX_H = EXPANDED[1] + NOTES_H + RANK_H + MUSIC_H
@@ -234,6 +248,9 @@ class IslandWidget(QWidget):
         self._close_timer = self._single_shot(CLOSE_DELAY_MS, lambda: self._set_hover(False))
         self._tip_timer = self._single_shot(600, self._show_tip)
         self._said_timer = self._single_shot(int(SAID_S * 1000) + 50, self.update)
+        self._follow = QTimer(self)  # a drag the panel handed over: follow the mouse until its button comes up
+        self._follow.setInterval(FOLLOW_MS)
+        self._follow.timeout.connect(self._follow_mouse)
         self._frames = QTimer(self)
         self._frames.setInterval(FRAME_MS)
         self._frames.timeout.connect(self._animate)
@@ -584,8 +601,6 @@ class IslandWidget(QWidget):
     def _animate(self) -> None:
         now = time.monotonic()
         dt, self._last_frame = now - self._last_frame, now
-        if self._grabbed and QGuiApplication.mouseButtons() == Qt.NoButton:
-            self._end_drag()  # the button came up somewhere the island didn't hear about
         if self._pinned_until and now >= self._pinned_until:
             self._pinned_until = 0.0
             self._update_targets()
@@ -1294,9 +1309,12 @@ class IslandWidget(QWidget):
                 hot = "track"
             self._last_move_x = pos.x()
             self._set_hot(hot)
+            if hot is None and not (self._editing or self._noting):
+                self.setCursor(Qt.OpenHandCursor)  # grab it here to move it
         else:
             self._open_timer.stop()
             self._set_hot(None)
+            self.setCursor(Qt.ArrowCursor)
             if self._hover and not self._close_timer.isActive():
                 self._close_timer.start()
 
@@ -1339,6 +1357,8 @@ class IslandWidget(QWidget):
         elif event.button() == Qt.LeftButton:
             self._pressed = self._button_at(pos) or self._mochi_at(pos) or ("pomo" if self._on_pomo(pos) else "pill")
             self._press_at = event.globalPosition()
+            if self._pressed in DRAGGABLE:
+                self._open_timer.stop()  # you may be about to drag it: a click still opens it, on release
 
     def mouseReleaseEvent(self, event) -> None:
         if event.button() != Qt.LeftButton:
@@ -1418,6 +1438,7 @@ class IslandWidget(QWidget):
         if not self._dragging:
             return
         self._dragging = False
+        self._follow.stop()
         if self._grabbed:
             self._grabbed = False
             self.releaseMouse()
@@ -1439,6 +1460,17 @@ class IslandWidget(QWidget):
         self._grabbed = True
         self.grabMouse()
         self._drag_to(now)
+        self._follow.start()  # the press went to the panel: don't count on the moves reaching the island
+
+    def _follow_mouse(self) -> None:
+        """A drag the panel handed over: the island goes where the mouse is, and stays when its button
+        comes up (wherever that happens)."""
+        if not self._dragging:
+            self._follow.stop()
+        elif not primary_down():
+            self._end_drag()
+        else:
+            self._drag_to(QPointF(QCursor.pos()))
 
     # ------------------------------------------------------------------ clicks
     def open_mochi(self, sid: str) -> None:
