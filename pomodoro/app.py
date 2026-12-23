@@ -294,8 +294,8 @@ class PomoApp(QObject):
             return
         accent = mode_color(self.theme, self.settings, "focus")
         if self.settings.display_mode == "island":
-            body = ("I live in this little island at the top of your screen. Hover me for the controls, "
-                    "and feel free to poke me. Prefer a round timer you can drag anywhere?")
+            body = ("I live in this little island at the top of your screen (drag me to any edge you like). "
+                    "Hover me for the controls, and feel free to poke me. Prefer a round timer you can drag anywhere?")
             actions = [("Keep the island", lambda: None, True),
                        ("Switch to orb", lambda: self.set_display_mode("orb"), False)]
             self.island.pin(30.0)
@@ -1196,7 +1196,7 @@ class PomoApp(QObject):
     # ----------------------------------------------------------------- views
     @property
     def view(self):
-        """The timer window in use: the floating orb or the top-of-screen island."""
+        """The timer window in use: the floating orb or the island on the screen's edge."""
         return self.island if self.settings.display_mode == "island" else self.orb
 
     def _apply_display_mode(self) -> None:
@@ -2813,7 +2813,7 @@ class PomoApp(QObject):
 
     # ------------------------------------------------------------ the panel
     def open_panel(self, tab: str | None = None, attached: str | None = None) -> None:
-        """The big expanded view: dropped down from the island, or beside the orb."""
+        """The big expanded view: grown out of the island's edge of the screen, or beside the orb."""
         if self.panel is None:
             from .panel import Panel
             from .panel_home import register_all
@@ -2824,7 +2824,7 @@ class PomoApp(QObject):
         anchor = self.island.pill_rect_global() if attached == "island" else self.orb.circle_rect_global()
         if tab is None and self.gaming.active:
             tab = "gaming"
-        self.panel.open_at(anchor, attached, tab)
+        self.panel.open_at(anchor, attached, tab, edge=self.island.edge if attached == "island" else "top")
 
     def panel_aside(self) -> None:
         """A window or card is opening: the panel steps aside at once, so it never sits on top of it."""

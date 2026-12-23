@@ -65,6 +65,8 @@ class Whisper(QWidget):
         self.text = ""
         self.tail_up = True  # the tail points up at Pomo (under the island) or down (above the orb)
         self.tail_x = 24.0
+        self.tail_side = ""  # or "left" / "right": beside Pomo, when the island is on that edge of the screen
+        self.tail_y = 0.0
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint
                             | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
@@ -79,20 +81,29 @@ class Whisper(QWidget):
         self._hold.timeout.connect(self.fade_out)
 
     def say(self, text: str, pomo: QRect) -> None:
-        """Show text beside Pomo (his body, in screen coordinates)."""
+        """Show text beside Pomo (his body, in screen coordinates). A rect that touches the left or right edge
+        of the screen is the island on that edge: the bubble goes beside it, pointing back at him."""
         self.text = text
-        width = QFontMetrics(self._font).horizontalAdvance(text) + 2 * self.PAD_X + 2
-        height = QFontMetrics(self._font).height() + 2 * self.PAD_Y + self.TAIL + 2
-        self.setFixedSize(width, height)
         screen = QGuiApplication.screenAt(pomo.center()) or QGuiApplication.primaryScreen()
         geo = screen.availableGeometry()
-        # above Pomo (the orb), unless he's at the top of the screen (the island): then below him
-        self.tail_up = pomo.top() - geo.top() <= height + 40
-        x = pomo.center().x() - 24
-        y = pomo.bottom() + 6 if self.tail_up else pomo.top() - height - 4
+        self.tail_side = "left" if pomo.left() <= geo.left() + 1 else "right" if pomo.right() >= geo.right() - 1 else ""
+        width = QFontMetrics(self._font).horizontalAdvance(text) + 2 * self.PAD_X + 2
+        height = QFontMetrics(self._font).height() + 2 * self.PAD_Y + 2
+        if self.tail_side:
+            width += self.TAIL
+            x = pomo.right() + 6 if self.tail_side == "left" else pomo.left() - width - 6
+            y = pomo.center().y() - height // 2
+        else:
+            height += self.TAIL
+            # above Pomo (the orb), unless he's at the top of the screen (the island): then below him
+            self.tail_up = pomo.top() - geo.top() <= height + 40
+            x = pomo.center().x() - 24
+            y = pomo.bottom() + 6 if self.tail_up else pomo.top() - height - 4
+        self.setFixedSize(width, height)
         x = max(geo.left() + 4, min(x, geo.right() - width - 4))
         y = max(geo.top() + 2, min(y, geo.bottom() - height - 2))
         self.tail_x = max(14.0, min(width - 14.0, pomo.center().x() - x))
+        self.tail_y = max(10.0, min(height - 10.0, pomo.center().y() - y))
         self.move(QPoint(x, y))
         self._fade.stop()
         if not self.isVisible():
@@ -124,12 +135,23 @@ class Whisper(QWidget):
         p = QPainter(self)
         p.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing)
         w, h, tail = self.width(), self.height(), self.TAIL
-        body = QRectF(1, 1 + (tail if self.tail_up else 0), w - 2, h - 2 - tail)
+        if self.tail_side:
+            body = QRectF(1 + (tail if self.tail_side == "left" else 0), 1, w - 2 - tail, h - 2)
+        else:
+            body = QRectF(1, 1 + (tail if self.tail_up else 0), w - 2, h - 2 - tail)
         path = QPainterPath()
         path.addRoundedRect(body, body.height() / 2, body.height() / 2)
         pointer = QPainterPath()
-        x = self.tail_x
-        if self.tail_up:
+        x, y = self.tail_x, self.tail_y
+        if self.tail_side == "left":  # Pomo is on the left edge: point back at him
+            pointer.moveTo(body.left() + 1, y - 6)
+            pointer.lineTo(1, y)
+            pointer.lineTo(body.left() + 1, y + 6)
+        elif self.tail_side == "right":
+            pointer.moveTo(body.right() - 1, y - 6)
+            pointer.lineTo(w - 1, y)
+            pointer.lineTo(body.right() - 1, y + 6)
+        elif self.tail_up:
             pointer.moveTo(x - 6, body.top() + 1)
             pointer.lineTo(x, 1)
             pointer.lineTo(x + 6, body.top() + 1)

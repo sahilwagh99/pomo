@@ -33,6 +33,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .audio import ClipPlayer, Recorder, loudness, read_wav
+from .edges import beside_island
 from .providers import model_for, provider
 
 CREATE_NO_WINDOW = 0x08000000
@@ -485,8 +486,11 @@ class ListenCard(QWidget):
         screen = QGuiApplication.screenAt(anchor.center()) or QGuiApplication.primaryScreen()
         geo = screen.availableGeometry()
         s = self.SHADOW
+        beside = beside_island(anchor, self.width(), self.height(), geo, self.GAP, s)
         if anchor.top() - geo.top() < 60:  # under the island
             x, y = anchor.center().x() - self.width() // 2, anchor.bottom() + self.GAP - s
+        elif beside is not None:  # the island on the bottom or a side
+            x, y = beside.x(), beside.y()
         else:  # above the orb
             x, y = anchor.center().x() - self.width() // 2, anchor.top() - self.GAP - self.height() + s
         self.move(max(geo.left() - s, min(x, geo.right() + 1 - self.width() + s)),

@@ -105,7 +105,7 @@
       <h2>What's inside</h2>
       <ul class="inside">
         <li><b>Pomo, your focus buddy</b>A soft matcha mochi who lives on your timer, watches your cursor, breathes, stretches and reacts to everything.</li>
-        <li><b>Two timer styles</b>A slim island at the top of the screen (the default), or a round orb you can drag anywhere.</li>
+        <li><b>Two timer styles</b>A slim island on the edge of the screen (the top, until you drag it to another edge), or a round orb you can drag anywhere.</li>
         <li><b>Buttons right on the timer</b>Ask Pomo, the dashboard, notes, sticky notes, the timer style and settings.</li>
         <li><b>Everything else, one click away</b>Right-click the timer and the panel opens on its Pomo tab: talk, study, games, breathing, quests, themes, outfits and the app itself, all as buttons.</li>
         <li><b>A timer that never stops on its own</b>Start it once and it runs focus, break, focus, long break and round again, as many loops as you like, until you pause it.</li>
@@ -152,11 +152,12 @@
     <section id="timer" data-title="The timer">
       <h2>Two timer styles</h2>
       <h3>The island (the default)</h3>
-      <p>It hangs from the top edge of your screen.</p>
+      <p>It hangs from the top edge of your screen, until you drag it somewhere else.</p>
       <ul class="dots">
         <li><b>While a session runs,</b> it's a small pill with a mini Pomo and the countdown.</li>
-        <li><b>Hover it</b> and it opens up with the controls, the buttons, a progress bar and what your agents are doing.</li>
-        <li><b>When nothing is running,</b> it stays put. Turn on <i>Tuck the island away when idle</i> in <i>Settings &gt; Appearance</i> to shrink it to a thin sliver; hover the top edge of the screen to bring it back.</li>
+        <li><b>Hover it</b> and it opens up with the controls, the buttons, a progress bar and what your agents are doing, and a <b>Notes</b> row: the Notes button opens your notes, and the box beside it takes a quick note (type, press <kbd>Enter</kbd>, and it goes into today's daily note; <kbd>Esc</kbd> lets it go).</li>
+        <li><b>Drag it</b> along the edge to wherever suits you, or round a corner to the bottom, left or right edge; it never floats in the middle of the screen. On the left and right it stands up as a column, with Pomo on top and the minutes stacked over the seconds, and it opens away from the edge. It glides from one edge to the next, and stays where you leave it.</li>
+        <li><b>When nothing is running,</b> it stays put. Turn on <i>Tuck the island away when idle</i> in <i>Settings &gt; Appearance</i> to shrink it to a thin sliver; hover the sliver on its edge to bring it back.</li>
       </ul>
       <figure class="shot desk medium"><img src="island.png" alt="The island: compact while a session runs, and open on hover" width="503" height="256" loading="lazy"></figure>
       <h3>The orb</h3>
@@ -367,7 +368,7 @@
 
     <section id="panel" data-title="The panel">
       <h2>The panel</h2>
-      <p>Rest the mouse on the island for a moment, or click it, and a wide panel drops down from the top of the screen like a notch opening up. With the orb, click its face (away from Pomo and the buttons) and the panel opens beside it. It closes when the mouse leaves it, unless you pin it, you're typing in it, or a menu is open; Esc closes it too. Turn it off in <i>Settings &gt; General</i> to have the island open up the classic way.</p>
+      <p>Rest the mouse on the island for a moment, or click it, and a wide panel grows out of its edge of the screen like a notch opening up (down from the top, up from the bottom, or in from a side). With the orb, click its face (away from Pomo and the buttons) and the panel opens beside it. It closes when the mouse leaves it, unless you pin it, you're typing in it, or a menu is open; Esc closes it too. Turn it off in <i>Settings &gt; General</i> to have the island open up the classic way.</p>
       <figure class="shot"><img src="panel.png" alt="The panel dropped down from the island, on Home: the timer with Pomo, the clock with the weather, quick controls for volume, brightness and speakers, and a quick note" width="1232" height="352" loading="lazy"></figure>
       <p><b>Right-click the timer</b> and the panel opens straight on the <b>Pomo</b> tab, with everything that used to hide in a long right-click menu laid out as buttons. Counts sit in little bubbles, toggles light up when they're on, and every theme is a swatch: click one and the whole app changes. Right-click again and it tucks away.</p>
       <figure class="shot"><img src="pomo_tab.png" alt="The panel's Pomo tab: Talk to Pomo, Study, Play and rest, Look with twenty theme swatches, an outfit picker, island or orb and the daily goal, and the app's own buttons" width="1232" height="352" loading="lazy"></figure>
@@ -410,7 +411,7 @@
 
     <section id="notes" data-title="Notes">
       <h2>Notes</h2>
-      <p>A place to write down what you learn, linked like a little wiki. Open it with the notebook button along the top of the timer, or from the panel's Notes tab.</p>
+      <p>A place to write down what you learn, linked like a little wiki. Open it with the <b>Notes</b> button on the open island (the notebook button on the orb), or from the panel's Notes tab. The box beside the island's Notes button adds a line to today's daily note without opening anything.</p>
       <h3>Plain Markdown files</h3>
       <p>Each note is a <code>.md</code> file in your notes folder, <i>Documents\Pomo Notes</i> unless you pick another with <b>Change…</b> (an Obsidian vault works). Obsidian, VS Code or Notepad open the same files, and Pomo picks up changes made there.</p>
       <h3>Formats as you type</h3>
@@ -586,7 +587,8 @@
           <tr><td>Edit the time</td><td>Double-click the time and type a value. Idle, whole minutes become the new default; running, it changes the time left.</td></tr>
           <tr><td>Nudge the time</td><td>Scroll over the timer: 1 min per notch (Shift or Ctrl: 5 min), or <kbd>Up</kbd> / <kbd>Down</kbd></td></tr>
           <tr><td>Buttons</td><td>Dashboard, Ask Pomo, timer style and settings along the top of the timer (hover to see them)</td></tr>
-          <tr><td>Move it</td><td>Drag the orb anywhere. The island stays at the top center.</td></tr>
+          <tr><td>Notes</td><td>The <b>Notes</b> button on the open island, and the quick note box beside it (<kbd>Enter</kbd> adds the line to today's note); the notebook button on the orb</td></tr>
+          <tr><td>Move it</td><td>Drag the orb anywhere. Drag the island along any edge of the screen, or round a corner to another edge.</td></tr>
           <tr><td>Play</td><td>Poke, pet or double-click Pomo; click the dango to feed a treat or the petal for the games</td></tr>
           <tr><td>Music and sounds</td><td>The now-playing row or music badge; the headphones button beside Pomo for focus sounds</td></tr>
           <tr><td>Taskbar</td><td>Hover Pomo's taskbar button for reset, play/pause and skip</td></tr>
