@@ -84,7 +84,7 @@ Pomo used to be called FocusOrb. Run `Pomo-Setup.exe` and it removes FocusOrb fo
 **The island** (the default) hangs from the top edge of your screen, until you drag it somewhere else:
 
 - **While a session runs**, it's a small pill with a mini Pomo and the countdown.
-- **Hover it** and it opens up with the controls, the buttons, a progress bar and what your agents are doing, and a **Notes** row: the Notes button opens your notes, and the box beside it takes a quick note (type, press Enter, and it goes into today's daily note; Esc lets it go).
+- **Hover it** and [the panel](#the-panel) grows out of it, with the timer, your controls and a **Notes** card: **Open notes** opens your notes, and the box above it takes a quick note for today's daily note. With the panel off (*Settings > General*), the island itself opens up instead, with the controls, the buttons, a progress bar, what your agents are doing and a **Notes** row: the Notes button opens your notes, and the box beside it takes a quick note (type, press Enter, and it goes into today's daily note; Esc lets it go).
 - **Drag it** along the edge to wherever suits you, or round a corner to the bottom, left or right edge; it never floats in the middle of the screen. On the left and right it stands up as a column, with Pomo on top and the minutes stacked over the seconds, and it opens away from the edge. It glides from one edge to the next, and stays where you leave it (on that screen, if you have more than one).
 - **When nothing is running**, it stays put. Turn on *Tuck the island away when idle* in *Settings > Appearance* to shrink it to a thin sliver instead; hover the sliver on its edge to bring it back.
 
@@ -417,10 +417,10 @@ Along the top: the tabs, the date and time, and quick buttons for Ultra focus, a
 
 | Tab | What's on it |
 |---|---|
-| Home | The timer with Pomo, the clock and today's weather, quick controls (volume, brightness, speakers, lock, Ultra focus, mic, screenshot, a sticky note, focus sounds) and a quick note |
+| Home | The timer with Pomo, the clock and today's weather, quick controls (volume, brightness, speakers, lock, Ultra focus, mic, screenshot, a sticky note, focus sounds) and a Notes card: a quick note, and **Open notes** for your notes |
 | Pomo | Everything that used to be in the right-click menu, as buttons: Ask Pomo, Talk, Park a thought and your parked thoughts; Study (today's step, my path, skill tree, big picture, study log, Teach Pomo, review cards, ride the urge, the step's note); Games, Breathe, Pomo's room and today's quests; every theme as a swatch, Pomo's outfit, island or orb, and the daily goal; updates, run on startup, hide the timer and quit |
 | Timer | The timer, focus, short break or long break (switching keeps a running timer running), +1, +5, +10 and -1 minute, *just 10 minutes*, your plan (skip to the next task, clear it, your task's note) and today's pomodoros |
-| Notes | A quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes, your sticky notes, and Draw: the [diagram and mind map builders](#diagrams-and-mind-maps) |
+| Notes | **Open notes**, a quick note (Ctrl+Enter adds it to today's daily note, or make it a sticky note), recent notes, your sticky notes, and Draw: the [diagram and mind map builders](#diagrams-and-mind-maps) |
 | Music | What's playing, with its cover and controls, and the focus sounds |
 | Agents | Your coding agents, working, waiting or done, and the changes waiting for your review |
 | Habits | Your rank, today's step and today's habits to tick |
@@ -655,7 +655,7 @@ Replies are read by a Windows voice on your PC (pick one in *Settings > AI*), ma
 | Edit the time | Double-click the time and type a value. When the timer is idle, whole minutes become the new default for that mode. While it is running, this changes the time left. |
 | Nudge the time | Scroll over the timer: 1 min per notch (Shift or Ctrl: 5 min), or **Up** / **Down** |
 | Dashboard, Ask Pomo, timer style, settings | The small buttons along the top of the timer (hover to see them) |
-| Notes | The **Notes** button on the open island, and the quick note box beside it (Enter adds the line to today's note); the notebook button on the orb |
+| Notes | **Open notes** on the panel's Notes card (Home and Notes tabs), with a quick note box for today's note; with the panel off, the **Notes** button on the open island and the box beside it (Enter adds the line); the notebook button on the orb |
 | Sticky notes | The sticky-note button beside Pomo on the island, or on the orb's rim |
 | Move it | Drag the orb anywhere. Drag the island along any edge of the screen, or round a corner to another edge |
 | Play | Poke, pet or double-click Pomo; click the dango to feed a treat or the petal for the games |

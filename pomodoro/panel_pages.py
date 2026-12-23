@@ -227,15 +227,18 @@ class QuickNoteCard(Card):
 
     def __init__(self, ctrl, width: int | None = None):
         super().__init__(ctrl, "Notes", width)
-        self.action("popout", "Open notes", ctrl.open_notes)
+        self.saved = label("", "muted")
+        self.head.addWidget(self.saved)
         self.jot = QPlainTextEdit()
         self.jot.setObjectName("jot")
         self.jot.setPlaceholderText("Jot something down…")
         self.jot.setTabChangesFocus(True)
         self.body.addWidget(self.jot, 1)
-        self.saved = label("", "muted")
-        self.body.addLayout(row(chip("Add to today's note", self.to_daily), chip("Sticky", self.to_sticky),
-                                None, self.saved))
+        # your notes themselves (links, backlinks, tags, the graph), by name: a bare icon was easy to miss
+        self.open = chip("Open notes", ctrl.open_notes)
+        self.open.setToolTip("Your notes: Markdown files with [[links]], backlinks, tags and a graph")
+        self.body.addLayout(row(self.open, chip("Add to today's note", self.to_daily), chip("Sticky", self.to_sticky),
+                                None))
 
     def keyPressEvent(self, event) -> None:
         if event.key() in (Qt.Key_Return, Qt.Key_Enter) and event.modifiers() & Qt.ControlModifier:
