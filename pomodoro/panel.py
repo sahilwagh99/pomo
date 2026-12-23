@@ -25,8 +25,12 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QAbstractItemView,
+    QAbstractSlider,
+    QAbstractSpinBox,
     QApplication,
     QButtonGroup,
+    QComboBox,
     QDialog,
     QFrame,
     QHBoxLayout,
@@ -56,7 +60,10 @@ TAB_W = 60
 GROW_MS = 380     # the panel growing out of the timer
 SHRINK_MS = 190   # ...and tucking back into it
 CLOCK_SAMPLE = "Wed, 30 Sep   12:00:00 AM"  # the widest the header's clock gets
-HANDOFF_DISTANCE = 10  # a drag over the island's pill moves the island: a bit further than usual, as a tab may be there
+HANDOFF_DISTANCE = 10  # a drag on the panel moves the island: a bit further than usual, as a tab may be there
+# these take a drag for themselves (choosing text, moving a slider, dragging a file out of the Shelf...):
+# a drag that starts anywhere else on the panel moves the island
+OWN_DRAG = (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSlider, QAbstractItemView, QComboBox, QAbstractSpinBox)
 
 
 @dataclass(frozen=True)
@@ -619,15 +626,30 @@ class Panel(QWidget):
                 and isinstance(focus, QLineEdit | QPlainTextEdit | QTextEdit))
 
     # ------------------------------------------------------------- moving the island from here
+    def _drags_island(self, obj, at: QPoint) -> bool:
+        """A drag from here moves the island: anywhere on the panel (a tab, a card, the clock, nothing)
+        but the things that take a drag for themselves. Over the island's pill, always."""
+        if self.anchor.contains(at):
+            return True
+        if not isinstance(obj, QWidget) or not (obj is self or self.isAncestorOf(obj)):
+            return False
+        widget = obj
+        while widget is not None and widget is not self:
+            if isinstance(widget, OWN_DRAG):  # (a list's or a text box's inside is their viewport: look up)
+                return False
+            widget = widget.parentWidget()
+        return True
+
     def _watch_drag(self, obj, event) -> bool:
-        """The panel sits over the island's pill. A press there that turns into a drag (wherever it landed: a
-        tab, the clock, nothing) moves the island instead: the panel steps aside. True if it took the event."""
+        """The panel grew out of the island, so it's what you see and grab. A press on it that turns into
+        a drag moves the island: the panel steps aside and the island follows the mouse. True if it took
+        the event."""
         kind = event.type()
         if kind == QEvent.MouseButtonPress:
             if self._handle_press is not None and self._handle_press[2] == event.timestamp():
                 return False  # the same press, passed up to a parent
-            on_pill = event.button() == Qt.LeftButton and self.anchor.contains(event.globalPosition().toPoint())
-            self._handle_press = (event.globalPosition(), obj, event.timestamp()) if on_pill else None
+            grab = event.button() == Qt.LeftButton and self._drags_island(obj, event.globalPosition().toPoint())
+            self._handle_press = (event.globalPosition(), obj, event.timestamp()) if grab else None
             return False
         if kind == QEvent.MouseButtonRelease:
             self._handle_press = None

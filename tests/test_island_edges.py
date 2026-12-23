@@ -8,8 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QRect, QRectF, Qt, QVariantAnimation
-from PySide6.QtGui import QGuiApplication, QIcon, QMouseEvent
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QVariantAnimation
+from PySide6.QtGui import QCursor, QGuiApplication, QIcon, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -221,6 +221,14 @@ def _release(widget, at: QPointF):
     _send(widget, QEvent.MouseButtonRelease, at, Qt.LeftButton, Qt.NoButton)
 
 
+def _settle_panel(pnl):
+    """The panel fully grown, its pages laid out where they'll be."""
+    pnl._grow.stop()
+    pnl._set_morph(1.0)
+    pnl._grown()  # the real cards again, not the picture of them it grows with
+    QTest.qWait(50)
+
+
 def _settled(isl, expand: float = 0.0):
     for anim in (isl._presence_anim, isl._expand_anim, isl._crew_anim, isl._music_anim, isl._shift_anim):
         anim.stop()
@@ -357,6 +365,39 @@ class IslandTests(unittest.TestCase):
         _release(isl, start + QPointF(-200, 0))
         self.assertFalse(isl._dragging or isl._grabbed)
         self.assertEqual(isl.ctrl.saved, 1)
+
+    def test_from_the_panel_it_follows_the_mouse_until_the_button_comes_up(self):
+        # the press went to the panel, so the island can't count on hearing the moves or the release
+        from pomodoro import island as island_mod
+
+        held = [True]
+        with mock.patch.object(island_mod, "primary_down", lambda: held[0]):
+            isl = self.make()
+            area = self.area()
+            start = QPointF(isl.pill_rect_global().center())
+            isl.drag_from_panel(start, start + QPointF(0, 5))
+            QCursor.setPos(QPoint(int(area.left()) + 4, int(area.center().y())))
+            QTest.qWait(120)
+            self.assertEqual(isl.edge, "left")
+            self.assertTrue(isl._dragging)
+            held[0] = False  # let go, wherever that is
+            QTest.qWait(120)
+        self.assertFalse(isl._dragging or isl._grabbed)
+        self.assertEqual((isl.ctrl.settings.island_edge, isl.ctrl.saved), ("left", 1))
+
+    def test_holding_the_button_on_it_doesnt_open_the_panel(self):
+        isl = self.make(panel_on=True)
+        at = QPointF(isl.pill_rect_global().center())
+        _move(isl, at)
+        self.assertTrue(isl._open_timer.isActive())
+        _press(isl, at)
+        self.assertFalse(isl._open_timer.isActive())  # you may be about to drag it
+        _release(isl, at)
+
+    def test_the_pill_shows_it_can_be_grabbed(self):
+        isl = self.make()
+        _move(isl, QPointF(isl.pill_rect_global().center()) + QPointF(isl.pill_rect_global().width() * 0.3, 0))
+        self.assertEqual(isl.cursor().shape(), Qt.OpenHandCursor)
 
     def test_a_glide_passes_through_the_middle(self):
         isl = self.make(island_edge="top", island_along=0.1)
@@ -525,14 +566,38 @@ class PanelOnEveryEdgeTests(unittest.TestCase):
         self.assertEqual(self.island.dragged[0][0], start)
         self.assertFalse(self.panel.isVisible())
 
-    def test_dragging_elsewhere_doesnt(self):
-        pill = QRect(500, 0, 212, 38)
-        self.panel.open_at(pill, "island")
-        start = QPointF(200, 200)
-        _press(self.panel.content, start)
-        _move(self.panel.content, start + QPointF(80, 0))
-        _release(self.panel.content, start + QPointF(80, 0))
+    def test_dragging_anywhere_on_the_panel_moves_the_island(self):
+        # the panel is what you see when you reach for the island: grab it anywhere (1.18.0 only took the pill)
+        from PySide6.QtWidgets import QLabel
+
+        self.panel.open_at(QRect(500, 0, 212, 38), "island")
+        card = panel.Card(self.ctrl, "Clock")
+        card.body.addWidget(QLabel("12:54"))
+        self.panel._pages["home"].add(card)
+        _settle_panel(self.panel)
+        start = QPointF(card.mapToGlobal(card.rect().center()))
+        _press(card, start)
+        _move(card, start + QPointF(-4, 0))  # not yet: it might be a click
         self.assertEqual(self.island.dragged, [])
+        _move(card, start + QPointF(-120, 40))
+        self.assertEqual([d[0] for d in self.island.dragged], [start])
+        self.assertFalse(self.panel.isVisible())
+
+    def test_choosing_text_or_moving_a_slider_isnt_a_drag(self):
+        from PySide6.QtWidgets import QPlainTextEdit, QSlider
+
+        self.panel.open_at(QRect(500, 0, 212, 38), "island")
+        jot, slider = QPlainTextEdit("a thought to select"), QSlider(Qt.Horizontal)
+        self.panel._pages["home"].add(jot)
+        self.panel._pages["home"].add(slider)
+        _settle_panel(self.panel)
+        for widget in (jot.viewport(), slider):
+            start = QPointF(widget.mapToGlobal(widget.rect().center()))
+            _press(widget, start)
+            _move(widget, start + QPointF(80, 0))
+            _release(widget, start + QPointF(80, 0))
+        self.assertEqual(self.island.dragged, [])
+        self.assertTrue(self.panel.isVisible())
         self.panel.close_panel(animate=False)
 
 
